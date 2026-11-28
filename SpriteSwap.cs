@@ -9,19 +9,13 @@ using UnityEngine.UI;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Замена спрайтов по имени: sprites/experimentUpTorso.png заменит любой спрайт с именем
-    /// "experimentUpTorso" у персонажа — и в SpriteRenderer, и в полях скриптов (глаза, голова и т.д.).
-    /// </summary>
     internal static class SpriteSwap
     {
         private static readonly Dictionary<Type, FieldInfo[]> fieldCache = new Dictionary<Type, FieldInfo[]>();
         private static readonly Assembly GameAsm = typeof(Body).Assembly;
 
-        // character id -> (имя файла -> текстура)
         private static readonly Dictionary<string, Dictionary<string, Texture2D>> textures =
             new Dictionary<string, Dictionary<string, Texture2D>>();
-        // character id -> (имя оригинального спрайта -> новый спрайт)
         private static readonly Dictionary<string, Dictionary<string, Sprite>> made =
             new Dictionary<string, Dictionary<string, Sprite>>();
 
@@ -35,7 +29,7 @@ namespace CustomCharacters
             {
                 foreach (string f in Directory.GetFiles(dir, "*.png", SearchOption.AllDirectories))
                 {
-                    if (f.StartsWith(ui, StringComparison.OrdinalIgnoreCase)) continue; // картинки интерфейса — не тело
+                    if (f.StartsWith(ui, StringComparison.OrdinalIgnoreCase)) continue;
                     var t = LoadTexture(f);
                     if (t != null) d[Path.GetFileNameWithoutExtension(f)] = t;
                 }
@@ -60,7 +54,6 @@ namespace CustomCharacters
             return t;
         }
 
-        /// <summary>Новый спрайт из текстуры с теми же pivot и pixelsPerUnit, что у оригинала.</summary>
         internal static Sprite MakeLike(Sprite orig, Texture2D tex, bool warnSize = true)
         {
             Vector2 pivot = new Vector2(orig.pivot.x / orig.rect.width, orig.pivot.y / orig.rect.height);
@@ -128,7 +121,6 @@ namespace CustomCharacters
                         }
                     }
                 }
-                // спрайты внутри списков игровых структур/классов (например FacialExpression.eyeList — глаза)
                 foreach (var (fi, inner) in NestedFields(comp.GetType()))
                 {
                     if (!(fi.GetValue(comp) is System.Collections.IList items)) continue;
@@ -142,14 +134,13 @@ namespace CustomCharacters
                             var r = Replace(c, sf.GetValue(el) as Sprite);
                             if (r != null) { sf.SetValue(el, r); changed = true; n++; }
                         }
-                        if (changed) items[i] = el; // структура — кладём изменённую копию обратно
+                        if (changed) items[i] = el;
                     }
                 }
             }
             Plugin.Log.LogInfo($"[{c.Id}] заменено спрайтов: {n}");
         }
 
-        /// <summary>Все спрайты персонажа (для дампа шаблона).</summary>
         public static IEnumerable<Sprite> AllSprites(GameObject root)
         {
             var seen = new HashSet<Sprite>();
@@ -182,7 +173,6 @@ namespace CustomCharacters
 
         private static readonly Dictionary<Type, (FieldInfo, FieldInfo[])[]> nestedCache = new Dictionary<Type, (FieldInfo, FieldInfo[])[]>();
 
-        /// <summary>Поля-списки/массивы игровых типов, у элементов которых есть поля-спрайты (List&lt;Eye&gt; и т.п.).</summary>
         private static (FieldInfo, FieldInfo[])[] NestedFields(Type t)
         {
             if (nestedCache.TryGetValue(t, out var r)) return r;
@@ -217,10 +207,6 @@ namespace CustomCharacters
             return f;
         }
 
-        /// <summary>
-        /// Обрезка спрайта в атласе: насколько textureRect меньше rect (пустые края, которые Unity выкинул).
-        /// left/bottom — из textureRectOffset, right/top — остаток.
-        /// </summary>
         public static (int left, int bottom, int right, int top) Trim(Sprite s)
         {
             try
@@ -234,15 +220,10 @@ namespace CustomCharacters
             }
             catch
             {
-                return (0, 0, 0, 0); // tight-упаковка: textureRect недоступен
+                return (0, 0, 0, 0);
             }
         }
 
-        /// <summary>
-        /// Копия спрайта в PNG (текстуры игры нечитаемы, поэтому через RenderTexture).
-        /// Всегда в полный размер sprite.rect: если атлас обрезал пустые края, они возвращаются прозрачными —
-        /// иначе твой PNG по шаблону окажется не того размера и съедет.
-        /// </summary>
         public static byte[] SpriteToPng(Sprite s)
         {
             Texture2D src = s.texture;
@@ -256,7 +237,7 @@ namespace CustomCharacters
                 Graphics.Blit(src, rt);
                 RenderTexture.active = rt;
                 var o = new Texture2D(fullW, fullH, TextureFormat.RGBA32, false);
-                o.SetPixels32(new Color32[fullW * fullH]); // прозрачный фон под обрезанные края
+                o.SetPixels32(new Color32[fullW * fullH]);
                 o.ReadPixels(new Rect(r.x, r.y, r.width, r.height), trim.left, trim.bottom);
                 o.Apply();
                 byte[] png = o.EncodeToPNG();

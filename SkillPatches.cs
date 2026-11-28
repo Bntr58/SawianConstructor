@@ -2,7 +2,6 @@ using HarmonyLib;
 
 namespace CustomCharacters
 {
-    /// <summary>Панель навыков: выгрузка шаблона, своя панель со строками своих навыков.</summary>
     [HarmonyPatch(typeof(WoundView), "UpdateSkillUI")]
     internal static class SkillUIPatch
     {
@@ -15,7 +14,6 @@ namespace CustomCharacters
         }
     }
 
-    /// <summary>Меню выбора: строка статов (STR/RES/INT + свои навыки, или шаблон menuStats).</summary>
     [HarmonyPatch(typeof(PreRunScript), "UpdateCharacterText")]
     internal static class MenuStatsPatch
     {
@@ -25,12 +23,11 @@ namespace CustomCharacters
             if (c == null) return;
             if (c.IsBroken) { __instance.charSelectStats.text = "<color=#ff5555>[STR] —\n[RES] —\n[INT] —</color>"; return; }
             if (c.Skills.Count == 0 && c.GetSkillText("menuStats", null) == null) return;
-            __instance.charSelectStats.enableWordWrapping = true; // длинная строка навыков переносится
+            __instance.charSelectStats.enableWordWrapping = true;
             __instance.charSelectStats.text = CustomSkills.MenuStats(c);
         }
     }
 
-    /// <summary>Загрузка забега: восстанавливаем уровни своих навыков.</summary>
     [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.TryLoadGame))]
     internal static class LoadSkillsPatch
     {

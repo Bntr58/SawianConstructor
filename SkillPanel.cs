@@ -8,15 +8,6 @@ using UnityEngine.UI;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Панель навыков с прокруткой (справа сверху в меню медицины).
-    ///
-    /// Из картинки свечения (ui/screenSkillsGlow.png пака, а если её нет — игровой) вырезается ОДНА строка-шаблон:
-    /// её находим по линии с пунктиром под полоской опыта, высота строки — расстояние между такими линиями.
-    /// Нарисованная подпись (STR/RES/...) в шаблоне стирается, вместо неё ставится текст.
-    /// Шаблон повторяется для каждого стата из skillPanelRows; видно столько строк, сколько в игровой панели (3),
-    /// остальное прокручивается колесом мыши. STR/RES/INT — игровые числа и полоски, свои навыки — копии строки RES.
-    /// </summary>
     internal static class SkillPanel
     {
         private class Row
@@ -29,15 +20,12 @@ namespace CustomCharacters
         private static bool built;
         private static readonly Dictionary<SkillState, Row> customRows = new Dictionary<SkillState, Row>();
 
-        /// <summary>Панель последнего забега собралась без ошибок.</summary>
         public static bool Working => built;
 
-        /// <summary>Своя панель нужна, если у персонажа есть свои навыки.</summary>
         public static bool Wanted(CustomCharacter c) => c != null && !c.IsBroken && c.Skills.Count > 0;
 
         private static Texture2D embeddedRow;
 
-        /// <summary>Шаблон строки, вшитый в SawianLib.dll (Resources/skillRow.png). null — не удалось прочитать.</summary>
         private static Texture2D EmbeddedRow()
         {
             if (embeddedRow != null) return embeddedRow;
@@ -67,7 +55,6 @@ namespace CustomCharacters
             catch (Exception e) { Plugin.Log.LogError("Панель навыков: " + e); }
         }
 
-        /// <summary>Каждое обновление панели — заполняем строки своих навыков (игровые заполняет игра).</summary>
         public static void Update(WoundView view)
         {
             if (!Built(view)) return;
@@ -97,7 +84,6 @@ namespace CustomCharacters
             if (glowImg == null) throw new Exception("не найдено свечение панели");
             var glow = glowImg.rectTransform;
 
-            // --- 1. меряем игровую панель: где стоят числа и полоски относительно линии своей строки ---
             var rows = new Row[3];
             for (int r = 0; r < 3; r++)
                 rows[r] = new Row
@@ -121,7 +107,6 @@ namespace CustomCharacters
                 foreach (var rt in rows[r].All) offsets[rt] = new Vector2(rt.localPosition.x - glowLeft, rt.localPosition.y - lineY);
             }
 
-            // --- 2. строка-шаблон ---
             Texture2D src = EmbeddedRow() ?? vanillaGlow;
             var lines = Underlines(src);
             if (lines.Count == 0) throw new Exception("на картинке свечения не найдено ни одной строки (линии с пунктиром слева)");
@@ -129,14 +114,12 @@ namespace CustomCharacters
             int pitch, lineInRow, bandTop;
             if (lines.Count >= 2)
             {
-                // целая панель: строка — от середины между линиями
                 pitch = lines[1] - lines[0];
                 lineInRow = pitch / 2;
                 bandTop = lines[0] - lineInRow;
             }
             else
             {
-                // одна строка-шаблон: верх картинки = верх строки, ниже линии — место под числа, высота как в игре
                 lineInRow = lines[0];
                 bandTop = 0;
                 pitch = Mathf.Max(vanillaPitch, src.height);
@@ -145,14 +128,12 @@ namespace CustomCharacters
             if (labelW < 0) throw new Exception("не найден разделитель подписи (вертикальная линия от подписи вниз до линии под полоской)");
             var tpl = CutRow(src, bandTop, pitch, lineInRow, labelW, out Color glowColor);
 
-            // выравниваем шаблон с игровой строкой по разделителю подписи, а не по левому краю
             int vanillaDivider = FindDivider(vanillaGlow, oldLines[0] - vanillaPitch / 2, vanillaPitch / 2);
             float dx = vanillaDivider >= 0 ? (vanillaDivider - labelW) * scale : 0f;
             var rowSprite = Sprite.Create(tpl, new Rect(0, 0, tpl.width, tpl.height), new Vector2(0f, 1f), glowImg.sprite.pixelsPerUnit);
             Plugin.Log.LogInfo($"панель навыков: шаблон строки из {(src == vanillaGlow ? "игровой панели" : "SawianLib.dll")} {src.width}x{src.height}, " +
                                $"высота строки {pitch}px, линия на {lineInRow}px, разделитель {labelW}px (в игре {vanillaDivider}px)");
 
-            // --- 3. окно с маской поверх игрового свечения: видно 3 строки, как в игре ---
             float rowH = pitch * scale;
             int visible = 3;
             float vpTop = LineY(glow, oldLines[0], scale) + (lineInRow + 0.5f) * scale;
@@ -184,7 +165,6 @@ namespace CustomCharacters
                 float top = -k * rowH;
                 float lineY = top - (lineInRow + 0.5f) * scale;
 
-                // картинка строки
                 var img = (RectTransform)new GameObject("Row_" + stat, typeof(RectTransform), typeof(Image)).transform;
                 img.SetParent(content, false);
                 img.anchorMin = img.anchorMax = new Vector2(0f, 1f);
@@ -195,7 +175,6 @@ namespace CustomCharacters
                 im.sprite = rowSprite;
                 im.raycastTarget = false;
 
-                // числа и полоска
                 Row target, from;
                 SkillState state = null;
                 if (stat == "STR" || stat == "RES" || stat == "INT")
@@ -218,7 +197,6 @@ namespace CustomCharacters
                     dst.localPosition = new Vector3(offsets[f].x - dx, lineY + offsets[f].y, 0f);
                 }
 
-                // подпись текстом
                 string label = c.GetSkillText(stat + ".short", stat);
                 var lt = (RectTransform)new GameObject("Label_" + stat, typeof(RectTransform), typeof(TextMeshProUGUI)).transform;
                 lt.SetParent(content, false);
@@ -240,7 +218,6 @@ namespace CustomCharacters
             for (int r = 0; r < 3; r++)
                 if (!used.Contains(r)) foreach (var rt in rows[r].All) rt.gameObject.SetActive(false);
 
-            // --- 4. прокрутка: колесо над панелью + тонкая полоса справа ---
             var scroller = vp.gameObject.AddComponent<GridScroller>();
             scroller.viewport = vp;
             scroller.content = content;
@@ -271,14 +248,6 @@ namespace CustomCharacters
             Plugin.Log.LogInfo($"[{c.Id}] панель навыков: {order.Length} строк ({string.Join(", ", order)}), видно {visible}");
         }
 
-        /// <summary>
-        /// Вырезает строку [bandTop, bandTop+pitch) и стирает нарисованную подпись: всё левее
-        /// вертикального разделителя в верхней половине строки (над линией).
-        /// </summary>
-        /// <summary>
-        /// Разделитель подписи: первый столбец правее 8px, который сверху доходит вниз до самой линии под полоской
-        /// (две точки прямо над линией). Буквы подписи кончаются выше, поэтому их с ним не спутать.
-        /// </summary>
         private static int FindDivider(Texture2D src, int bandTop, int lineInRow)
         {
             int w = src.width, h = src.height;
@@ -293,7 +262,6 @@ namespace CustomCharacters
             return -1;
         }
 
-        /// <summary>Вырезает строку [bandTop, bandTop+pitch) и стирает нарисованную подпись левее разделителя (над линией).</summary>
         private static Texture2D CutRow(Texture2D src, int bandTop, int pitch, int lineInRow, int labelW, out Color glowColor)
         {
             int w = src.width, h = src.height;
@@ -304,7 +272,6 @@ namespace CustomCharacters
                 return (top < 0 || top >= h) ? new Color32(0, 0, 0, 0) : s[y * w + x];
             }
 
-            // цвет свечения — самый частый непрозрачный цвет строки
             var counts = new Dictionary<int, int>();
             for (int r = 0; r < pitch; r++)
                 for (int x = 0; x < w; x++)
@@ -323,7 +290,7 @@ namespace CustomCharacters
                 for (int x = 0; x < w; x++)
                 {
                     var c = At(x, bandTop + r);
-                    if (r < lineInRow && x < labelW) c = new Color32(0, 0, 0, 0); // подпись
+                    if (r < lineInRow && x < labelW) c = new Color32(0, 0, 0, 0);
                     d[(pitch - 1 - r) * w + x] = c;
                 }
             o.SetPixels32(d);
@@ -370,12 +337,6 @@ namespace CustomCharacters
             return row;
         }
 
-        // ---------- поиск строк на картинке ----------
-
-        /// <summary>
-        /// Линии под полоской опыта: длинная горизонтальная линия, у которой слева пунктир.
-        /// Возвращает номера строк пикселей сверху вниз.
-        /// </summary>
         private static List<int> Underlines(Texture2D t)
         {
             var res = new List<int>();
@@ -384,7 +345,7 @@ namespace CustomCharacters
             int prefix = Mathf.Min(28, w);
             for (int top = 0; top < h; top++)
             {
-                int y = h - 1 - top; // в текстуре y снизу
+                int y = h - 1 - top;
                 int opaque = 0, transitions = 0;
                 bool prev = false;
                 for (int x = 0; x < w; x++)
@@ -406,7 +367,6 @@ namespace CustomCharacters
             return t;
         }
 
-        /// <summary>Y центра строки пикселей картинки свечения в локальных координатах панели.</summary>
         private static float LineY(RectTransform glow, int pxFromTop, float scale)
         {
             float top = glow.localPosition.y + (1f - glow.pivot.y) * glow.rect.height;
@@ -415,6 +375,5 @@ namespace CustomCharacters
 
         private static float GlowLeft(RectTransform glow) =>
             glow.localPosition.x - glow.pivot.x * glow.rect.width;
-
     }
 }

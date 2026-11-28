@@ -5,14 +5,6 @@ using UnityEngine;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Окно загрузки (генерация мира): игра показывает персонажа в капсуле спуска —
-    ///   podImages[charType]              — первый спуск (белый),
-    ///   podImages[charType + половина]   — между слоями (красится в цвет глубины).
-    /// Выбирается по номеру базы, поэтому без замены пак показывается как его база.
-    /// В паке: sprites/ui/loading_pod.png и sprites/ui/loading_layer.png (необязательно, по отдельности).
-    /// Шаблоны игры выгружаются в _dump/loading/ при DumpTemplates.
-    /// </summary>
     [HarmonyPatch(typeof(WorldGeneration), "Start")]
     internal static class LoadingScreenPatch
     {
@@ -33,7 +25,6 @@ namespace CustomCharacters
                 Sprite b = Load(c, "loading_layer.png", pods[layer]);
                 if (a == null && b == null) return;
 
-                // массив общий для всех персонажей — меняем копию, чтобы не задеть оригинал
                 var copy = (Sprite[])pods.Clone();
                 if (a != null) copy[first] = a;
                 if (b != null) copy[layer] = b;

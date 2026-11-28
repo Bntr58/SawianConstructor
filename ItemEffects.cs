@@ -9,21 +9,6 @@ using UnityEngine;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Реакции персонажа на предметы и жидкости — "itemEffects" в character.json:
-    /// [
-    ///   {
-    ///     "items":   [ "chocolatebar", "chocolatemilk" ],    // id предметов или жидкостей игры
-    ///     "effects": { "sicknessAmount": 40, "happiness": -10 },  // числовые поля тела: прибавить
-    ///     "over": 0,          // секунд: 0 — сразу, иначе равномерно за это время
-    ///     "chance": 1,        // вероятность срабатывания (0..1)
-    ///     "vomit": false, "ragdoll": false, "hollow": false,
-    ///     "say": [ "реплика", "ещё вариант" ]
-    ///   }
-    /// ]
-    /// Для предметов — за одно использование, для жидкостей — за выпитый литр (как считает сама игра).
-    /// Срабатывает после обычного действия предмета, только у игрока за этого персонажа.
-    /// </summary>
     public class ItemEffect
     {
         public HashSet<string> Ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -78,8 +63,6 @@ namespace CustomCharacters
             if (Hollow && !body.GetComponent<MindwipeScript>()) body.gameObject.AddComponent<MindwipeScript>();
             if (Say.Count > 0 && body.talker != null)
             {
-                // say — ключи реплик: сначала реплики пака (ru.json/en.json → lines), потом реплики базы из перевода игры.
-                // Locale.GetCharacter(ключ) для игрока уже идёт через пак (GetCharacterPatch), так что достаточно его.
                 string key = Say[UnityEngine.Random.Range(0, Say.Count)];
                 var lines = Locale.GetCharacter(key);
                 if (lines == null || lines.Count == 0 || (lines.Count == 1 && lines[0] == key))
@@ -89,7 +72,6 @@ namespace CustomCharacters
         }
     }
 
-    /// <summary>Постепенные эффекты: «over» секунд равномерно.</summary>
     internal class ItemEffectRunner : MonoBehaviour
     {
         public static ItemEffectRunner For(Body body)
@@ -120,7 +102,6 @@ namespace CustomCharacters
     {
         private static bool liquidsHooked;
 
-        /// <summary>Все id, на которые реагирует хоть один пак (обёртки ставим только на них).</summary>
         private static HashSet<string> AllIds() =>
             new HashSet<string>(Plugin.Working.SelectMany(c => c.ItemEffects).SelectMany(e => e.Ids), StringComparer.OrdinalIgnoreCase);
 
@@ -136,7 +117,6 @@ namespace CustomCharacters
                 }
         }
 
-        /// <summary>Предметы: игра пересоздаёт список на каждом мире — оборачиваем заново.</summary>
         public static void HookItems()
         {
             var ids = AllIds();
@@ -145,7 +125,7 @@ namespace CustomCharacters
             int n = 0;
             foreach (var id in ids)
             {
-                if (Liquids.Registry.ContainsKey(id)) continue; // это жидкость — сработает при питье, не дважды
+                if (Liquids.Registry.ContainsKey(id)) continue;
                 if (!Item.GlobalItems.TryGetValue(id, out var info) || info == null)
                 {
                     Plugin.Log.LogWarning($"itemEffects: в игре нет предмета или жидкости «{id}»");
@@ -159,7 +139,6 @@ namespace CustomCharacters
             Plugin.Log.LogInfo($"itemEffects: предметов под наблюдением {n}");
         }
 
-        /// <summary>Жидкости: реестр один на всю игру — оборачиваем один раз, эффект на литр.</summary>
         private static void HookLiquids(HashSet<string> ids)
         {
             if (liquidsHooked) return;

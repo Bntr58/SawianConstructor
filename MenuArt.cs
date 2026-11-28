@@ -6,17 +6,6 @@ using UnityEngine.UI;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Арт в главном меню: игра рисует последнего сыгранного персонажа (MenuExperimentBlink):
-    /// три кадра моргания (sprites[0] открыты, [1] полуприкрыты, [2] закрыты), обводку (outline) и блик (shine).
-    /// Пак кладёт свои картинки в sprites/ui/:
-    ///   menu_idle.png        — основная поза (обязательно, остальное по желанию)
-    ///   menu_blink_half.png  — глаза полуприкрыты
-    ///   menu_blink.png       — глаза закрыты
-    ///   menu_outline.png     — обводка (нет — строится из menu_idle, как в меню выбора)
-    ///   menu_shine.png       — блик (нет — блик базы скрывается)
-    /// Шаблоны игры: _dump/menu_art/&lt;персонаж&gt;/ при DumpTemplates.
-    /// </summary>
     [HarmonyPatch(typeof(MenuExperimentBlink), "Start")]
     internal static class MenuArt
     {
@@ -41,7 +30,6 @@ namespace CustomCharacters
                 Sprite baseIdle = frames[0];
                 int W = Mathf.RoundToInt(baseIdle.rect.width), H = Mathf.RoundToInt(baseIdle.rect.height);
 
-                // арт не во весь экран — ставим его туда, где сидит персонаж базы (рост и ноги как у базы)
                 Placement place = null;
                 if (idleRaw.width != W || idleRaw.height != H)
                 {
@@ -57,7 +45,7 @@ namespace CustomCharacters
                 {
                     string p = c.UiFile(file);
                     var t = File.Exists(p) ? Prep(SpriteSwap.LoadTexture(p)) : null;
-                    return t != null ? SpriteSwap.MakeLike(orig, t, warnSize: false) : idleSprite; // нет кадра — не моргает
+                    return t != null ? SpriteSwap.MakeLike(orig, t, warnSize: false) : idleSprite;
                 }
                 frames[1] = Frame("menu_blink_half.png", frames[1]);
                 frames[2] = Frame("menu_blink.png", frames[2]);
@@ -76,7 +64,7 @@ namespace CustomCharacters
                     string sp = c.UiFile("menu_shine.png");
                     if (File.Exists(sp) && __instance.shine.sprite != null)
                         __instance.shine.sprite = SpriteSwap.MakeLike(__instance.shine.sprite, Prep(SpriteSwap.LoadTexture(sp)), warnSize: false);
-                    else __instance.shine.enabled = false; // блик базы на чужом арте только мешает
+                    else __instance.shine.enabled = false;
                 }
                 if (place != null)
                     Plugin.Log.LogInfo($"[{c.Id}] арт меню {idleRaw.width}x{idleRaw.height} поставлен на место базы: масштаб {place.K:0.###}, низ-центр ({place.DstCx:0}, {place.DstBottom:0})");
@@ -88,7 +76,6 @@ namespace CustomCharacters
             }
         }
 
-        /// <summary>Видимые пиксели картинки: xMin, yMin, xMax, yMax (y снизу, как в текстуре).</summary>
         internal static RectInt Bounds(Texture2D t)
         {
             var px = t.GetPixels32();
@@ -99,7 +86,6 @@ namespace CustomCharacters
             return x1 < 0 ? new RectInt(0, 0, w, h) : new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
         }
 
-        /// <summary>Как поставить арт: масштаб по высоте персонажа базы, низ-центр к низу-центру базы.</summary>
         internal class Placement
         {
             public float K, SrcCx, SrcBottom, DstCx, DstBottom;
@@ -111,7 +97,6 @@ namespace CustomCharacters
                 DstCx = dst.x + dst.width / 2f, DstBottom = dst.y,
             };
 
-            /// <summary>Холст W x H, на нём арт в масштабе K (билинейно — это рисунок, а не пиксель-арт).</summary>
             public Texture2D Compose(Texture2D src, int W, int H)
             {
                 var o = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
@@ -131,7 +116,6 @@ namespace CustomCharacters
             }
         }
 
-        /// <summary>Оригиналы игры для всех трёх персонажей — как шаблоны размера и позы.</summary>
         private static void Dump(MenuExperimentBlink m)
         {
             string root = Path.Combine(Plugin.PluginDir, "_dump", "menu_art");
@@ -153,7 +137,6 @@ namespace CustomCharacters
                 if (m.outlineSprites != null && m.outlineSprites.Length > i) Save(m.outlineSprites[i], "menu_outline.png");
                 if (m.shineSprites != null && m.shineSprites.Length > i) Save(m.shineSprites[i], "menu_shine.png");
             }
-            // размеры: картинки и рамки на экране (в единицах интерфейса) — чтобы рисовать в том же масштабе
             var sb = new System.Text.StringBuilder();
             var img = m.GetComponent<Image>();
             void Line(string what, Sprite s, Image on)

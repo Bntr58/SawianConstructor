@@ -5,22 +5,15 @@ using UnityEngine.UI;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Меню выбора: добавляет карточки паков (копии слота Дюны) и собирает всё в сетку 3 в ряд с прокруткой.
-    /// Сломанные паки — красные карточки с текстом ошибки, играть ими нельзя.
-    /// </summary>
     internal static class Menu
     {
         public static void AddSlots(PreRunScript pr)
         {
             if (pr.charImages == null || pr.charImages.Count < 3) return;
-            if (pr.charImages.Exists(i => i != null && i.name.StartsWith("CustomChar_"))) return; // уже добавлены
+            if (pr.charImages.Exists(i => i != null && i.name.StartsWith("CustomChar_"))) return;
 
             if (Plugin.LogMenuLayout.Value) LogLayout(pr);
 
-            // --- совместимость с чужими модами персонажей ---
-            // Они могли уже добавить свои слоты в ванильные списки. Их не трогаем, а свои номера
-            // берём ПОСЛЕ всех существующих. Списки выравниваем по длине, чтобы номера совпадали.
             int foreign = pr.charImages.Count - Plugin.FirstCustomIndex;
             if (foreign > 0)
                 Plugin.Log.LogInfo($"В меню уже есть чужие слоты: {foreign} ({string.Join(", ", pr.charImages.GetRange(Plugin.FirstCustomIndex, foreign).ConvertAll(i => i ? i.name : "null"))}) — оставляю их, свои ставлю после");
@@ -44,7 +37,6 @@ namespace CustomCharacters
                 Vector2 offset = step * k;
                 if (Plugin.DumpTemplates.Value && !c.IsBroken) Templates.DumpVanilla(c, pr);
 
-                // основная картинка (с кнопкой)
                 GameObject go = Object.Instantiate(src.gameObject, src.transform.parent);
                 go.name = "CustomChar_" + c.Id;
                 foreach (var tip in go.GetComponentsInChildren<UITooltip>(true)) Object.DestroyImmediate(tip);
@@ -56,11 +48,9 @@ namespace CustomCharacters
 
                 if (Plugin.DumpTemplates.Value && !c.IsBroken) Templates.DumpMenu(c, outer, inner);
 
-                // свои картинки слота
                 string portraitFile = c.UiFile("portrait.png");
                 string outerFile = c.UiFile("portrait_outer.png");
 
-                // нет своего портрета — показываем портрет базы (слот склонирован с Дюны)
                 if (!c.IsBroken && !File.Exists(portraitFile) && !File.Exists(outerFile) && c.BaseType != 2)
                     CopySlotLook(pr, c.BaseType, outer, inner, podium);
                 if (File.Exists(outerFile))
@@ -72,10 +62,9 @@ namespace CustomCharacters
                 var button = go.GetComponent<Button>();
                 if (button != null)
                 {
-                    button.onClick = new Button.ButtonClickedEvent(); // убираем вызов SelectCharacter(2)
+                    button.onClick = new Button.ButtonClickedEvent();
                     int idx = c.Index;
                     button.onClick.AddListener(() => pr.SelectCharacter(idx));
-                    // сломанный пак кликается — чтобы справа показать ошибку; старт при этом заблокирован
                     button.interactable = c.IsBroken || IsUnlocked(c);
                 }
                 if (c.IsBroken)
@@ -94,7 +83,6 @@ namespace CustomCharacters
                     tip.tipDesc = Locale.GetOther("characterunlockdsc");
                 }
 
-                // списки должны совпадать по длине и индексу с номером персонажа
                 pr.charImages.Add(outer);
                 pr.charInnerImages.Add(inner);
                 pr.charPodiums.Add(podium);
@@ -104,19 +92,8 @@ namespace CustomCharacters
             if (Plugin.LogMenuLayout.Value) LogLayout(pr);
         }
 
-        // ===================== Новый экран выбора =====================
-        //
-        //  ┌──────────── CharSelect (1728 x 1080) ────────────┐
-        //  │  Slide (левая половина)   │  Bottom (правая)      │
-        //  │  сетка 3 в ряд + прокрутка│  Name / Stats / Desc  │
-        //  │                           │  ───── Separator ──── │
-        //  │                           │  Gameplay (особ.)     │
-        //  │                           │  [ START      ][BACK] │
-        //  └───────────────────────────┴───────────────────────┘
-
         public const int Columns = 3;
 
-        /// <summary>Ноги всех ванильных персонажей стоят на 51 единицу выше низа слота (там подиум).</summary>
         private const float FeetOffset = 51f;
 
         private static void BuildGrid(PreRunScript pr)
@@ -128,7 +105,6 @@ namespace CustomCharacters
 
             if (Plugin.NewSelectScreen.Value) LayoutRightPanel(pr, charSelect);
 
-            // --- левая половина: Slide растягиваем на всю высоту ---
             if (Plugin.NewSelectScreen.Value)
             {
                 slide.anchorMin = new Vector2(0f, 0f);
@@ -136,7 +112,6 @@ namespace CustomCharacters
                 slide.offsetMin = slide.offsetMax = Vector2.zero;
             }
 
-            // карточки: всё, что лежит в Slide (ванильные, паки, чужие моды, положившие слот туда же)
             var cards = new System.Collections.Generic.List<Image>();
             foreach (var s in slots) if (s != null && s.transform.parent == slide) cards.Add(s);
 
@@ -152,7 +127,6 @@ namespace CustomCharacters
             int rows = (cards.Count + Columns - 1) / Columns;
             float contentH = rows * pitch;
 
-            // viewport: маска по прямоугольнику
             var vpGo = new GameObject("CC_CharGrid", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             var vp = (RectTransform)vpGo.transform;
             vp.SetParent(slide, false);
@@ -183,7 +157,6 @@ namespace CustomCharacters
                 rt.anchoredPosition = new Vector2(colW * (col + 0.5f), rowBottom + FeetOffset * scale + h * 0.5f);
             }
 
-            // прокрутка — своя: колесо над сеткой + перетаскивание ползунка
             var scroller = vpGo.AddComponent<GridScroller>();
             scroller.viewport = vp;
             scroller.content = content;
@@ -215,20 +188,18 @@ namespace CustomCharacters
             Plugin.Log.LogInfo($"Сетка персонажей: {cards.Count} карточек, {rows} ряд(а), масштаб {scale:0.00}, шаг ряда {pitch:0}, видно {vpH:0} из {contentH:0}");
         }
 
-        /// <summary>Правая половина: инфо сверху, черта, особенности, внизу START и BACK.</summary>
         private static void LayoutRightPanel(PreRunScript pr, RectTransform charSelect)
         {
             var bottom = pr.charSelectName != null ? pr.charSelectName.transform.parent as RectTransform : null;
             if (bottom == null) return;
 
-            // правая половина; верх/низ/правый край рамки уводим за экран, остаётся левая граница — разделитель
             bottom.anchorMin = new Vector2(0.5f, 0f);
             bottom.anchorMax = new Vector2(1f, 1f);
             bottom.offsetMin = new Vector2(0f, -30f);
             bottom.offsetMax = new Vector2(30f, 30f);
 
-            const float m = 32f;     // поля
-            const float line = 0.5f; // доля высоты, где горизонтальная черта (от низа)
+            const float m = 32f;
+            const float line = 0.5f;
             const float btnH = 96f;
 
             RectTransform Child(string name) => bottom.Find(name) as RectTransform;
@@ -240,7 +211,6 @@ namespace CustomCharacters
                 rt.offsetMin = offMin; rt.offsetMax = offMax;
             }
 
-            // Bottom вылезает на 30 за экран сверху/снизу/справа — учитываем в отступах
             const float o = 30f;
             Place(Child("Name"), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(m, -o - m - 56f), new Vector2(-o - m, -o - m));
             Place(Child("Stats"), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(m, -o - m - 56f - 130f), new Vector2(-o - m, -o - m - 66f));
@@ -253,7 +223,6 @@ namespace CustomCharacters
             Plugin.Log.LogInfo("Экран выбора: инфо перенесено в правую половину");
         }
 
-        /// <summary>Внешний вид ванильного слота (картинки, размеры, подиум) — на карточку пака.</summary>
         private static void CopySlotLook(PreRunScript pr, int from, Image outer, Image inner, Image podium)
         {
             void Copy(Image src, Image dst)
@@ -273,7 +242,6 @@ namespace CustomCharacters
             Copy(pr.charPodiums.Count > from ? pr.charPodiums[from] : null, podium);
         }
 
-        /// <summary>Красная надпись «ОШИБКА» поверх карточки сломанного пака.</summary>
         private static void AddErrorLabel(GameObject card, PreRunScript pr, CustomCharacter c)
         {
             var rt = card.transform as RectTransform;
@@ -296,7 +264,6 @@ namespace CustomCharacters
             t.raycastTarget = false;
         }
 
-        /// <summary>Разметка всего экрана выбора — в _dump рядом с dll, для отладки раскладки.</summary>
         private static void DumpScreen(PreRunScript pr)
         {
             try
@@ -314,7 +281,6 @@ namespace CustomCharacters
         public static bool IsUnlocked(CustomCharacter c) =>
             c.AlwaysUnlocked || PlayerPrefs.GetInt("wonchar" + c.BaseType) > 0;
 
-        /// <summary>Находит копию связанного элемента внутри клона, либо клонирует его отдельно.</summary>
         private static Image CloneRelated(Image related, Image srcRoot, GameObject cloneRoot, Vector2 offset)
         {
             if (related == null) return null;
@@ -339,10 +305,6 @@ namespace CustomCharacters
             return sb.ToString();
         }
 
-        /// <summary>
-        /// Обводка как у игры: силуэт портрета, расширенный на 1 пиксель во все 8 сторон,
-        /// на холсте на 2 пикселя больше (97x170 -> 99x172), сплошной белый.
-        /// </summary>
         internal static Texture2D MakeOutline(Texture2D src)
         {
             if (src == null) return null;
@@ -372,7 +334,6 @@ namespace CustomCharacters
             if (img == null || tex == null) return;
             if (img.sprite != null)
             {
-                // картинка другого размера: растягиваем рамку слота так, чтобы пиксели остались того же размера
                 Vector2 origSize = img.sprite.rect.size;
                 var rt = img.rectTransform;
                 if (origSize.x > 0 && origSize.y > 0 && (tex.width != (int)origSize.x || tex.height != (int)origSize.y))

@@ -11,11 +11,6 @@ using UnityEngine.UI;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Выгрузка панели навыков (STR / RES / INT) в _dump/original/skill_panel:
-    /// все её спрайты, скриншот панели как она выглядит на экране и layout.txt с разметкой.
-    /// Делается один раз, когда панель впервые видна на экране.
-    /// </summary>
     internal static class PanelDump
     {
         private static bool done;
@@ -25,7 +20,6 @@ namespace CustomCharacters
             if (done || !Plugin.DumpTemplates.Value || Plugin.Active == null) return;
             if (view.skillTexts == null || view.skillTexts.Length < 3 || view.skillBars == null || view.skillBars.Length < 3) return;
 
-            // отдельная папка: в старой skill_panel лежат твои правки, а спрайты там могли быть обрезаны атласом
             string dir = Path.Combine(Plugin.Active.Folder, "_dump", "original", "skill_panel_full");
             if (Directory.Exists(dir)) { done = true; return; }
             done = true;
@@ -35,7 +29,6 @@ namespace CustomCharacters
                 var parts = view.skillTexts.Select(t => t.transform)
                     .Concat(view.skillBars.Select(b => b.transform)).ToList();
                 Transform root = CommonAncestor(parts);
-                // рамка обычно — родитель строк; берём его, если он не слишком большой
                 Transform dumpRoot = root.parent != null && root.parent.GetComponentsInChildren<Transform>(true).Length <= 80
                     ? root.parent : root;
 
@@ -88,7 +81,6 @@ namespace CustomCharacters
             return sb.ToString();
         }
 
-        /// <summary>Дерево объектов UI с позициями, размерами, спрайтами и текстами — в текстовый файл.</summary>
         public static void DumpTree(Transform root, string file)
         {
             var sb = new StringBuilder();
@@ -131,7 +123,6 @@ namespace CustomCharacters
             return sb.ToString();
         }
 
-        /// <summary>Скриншот кадра, обрезанный по прямоугольнику панели на экране.</summary>
         private static IEnumerator Screenshot(RectTransform rt, string file)
         {
             yield return new WaitForEndOfFrame();

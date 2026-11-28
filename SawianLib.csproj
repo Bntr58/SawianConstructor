@@ -10,7 +10,6 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
-    <!-- Папка игры. Поменяй, если игра лежит в другом месте. -->
     <GameDir>D:\games\Casualties Unknown</GameDir>
     <Managed>$(GameDir)\CasualtiesUnknown_Data\Managed</Managed>
     <BepInExCore>$(GameDir)\BepInEx\core</BepInExCore>
@@ -33,8 +32,6 @@
     <Reference Include="Unity.TextMeshPro"><HintPath>$(Managed)\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
-  <!-- После сборки кладём dll, паки-примеры и гайд прямо в папку плагина игры.
-       Паки и гайд копируются только если в репозитории файл новее: правки, сделанные прямо в игре, не затираются. -->
   <Target Name="CopyToGame" AfterTargets="Build">
     <MakeDir Directories="$(PluginOut)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginOut)" />
@@ -43,7 +40,6 @@
   </Target>
 
   <ItemGroup>
-    <!-- шаблон строки панели навыков — вшит в dll -->
     <EmbeddedResource Include="Resources/skillRow.png" LogicalName="SawianLib.skillRow.png" />
   </ItemGroup>
 

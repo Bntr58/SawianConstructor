@@ -8,15 +8,10 @@ using UnityEngine;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Шаблоны в папке персонажа/_dump: оригинальные спрайты, реплики и параметры базового персонажа.
-    /// Отсюда удобно копировать в sprites/, ru.json, en.json и character.json.
-    /// </summary>
     internal static class Templates
     {
         private static string DumpDir(CustomCharacter c) => Path.Combine(c.Folder, "_dump");
 
-        /// <summary>Реплики базы на текущем языке игры, в формате нашего ru.json/en.json.</summary>
         public static void DumpLines(CustomCharacter c)
         {
             try
@@ -42,11 +37,6 @@ namespace CustomCharacters
             }
         }
 
-        /// <summary>Спрайты и числовые параметры базового персонажа (один раз).</summary>
-        /// <summary>
-        /// Скелет персонажа в момент спавна: для каждого SpriteRenderer — позиция и поворот относительно корня,
-        /// масштаб, отражение, слой, pivot и размер спрайта. Нужен, чтобы собрать картинку «где какая деталь».
-        /// </summary>
         public static void DumpRig(CustomCharacter c, GameObject root)
         {
             string file = Path.Combine(DumpDir(c), $"rig_{c.BasePrefab}.json");
@@ -154,10 +144,6 @@ namespace CustomCharacters
 
         private static readonly string[] VanillaNames = { "Experiment", "Milky", "Dune" };
 
-        /// <summary>
-        /// Оригиналы всех трёх персонажей: картинки слота в меню и спрайты тела.
-        /// Пишется в _dump/original один раз; если удалить папку — выгрузится заново.
-        /// </summary>
         public static void DumpVanilla(CustomCharacter c, PreRunScript pr)
         {
             string root = Path.Combine(DumpDir(c), "original");
@@ -176,7 +162,6 @@ namespace CustomCharacters
                     if (inner?.sprite != null)
                         File.WriteAllBytes(Path.Combine(dir, "menu_portrait (" + inner.sprite.name + ").png"), SpriteSwap.SpriteToPng(inner.sprite));
 
-                    // спрайты тела прямо из префаба, без спавна
                     var prefab = Resources.Load<GameObject>("Special/Characters/" + VanillaNames[i]);
                     if (prefab == null) continue;
                     string sdir = Path.Combine(dir, "sprites");
@@ -195,7 +180,6 @@ namespace CustomCharacters
             }
         }
 
-        /// <summary>Картинки слота в меню выбора (чтобы нарисовать свой портрет в том же размере).</summary>
         public static void DumpMenu(CustomCharacter c, UnityEngine.UI.Image outer, UnityEngine.UI.Image inner)
         {
             string dir = Path.Combine(DumpDir(c), "menu");

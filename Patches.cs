@@ -7,12 +7,9 @@ using UnityEngine;
 
 namespace CustomCharacters
 {
-    // ===================== Меню выбора =====================
-
     [HarmonyPatch(typeof(PreRunScript), "Start")]
     internal static class PreRunStartPatch
     {
-        // Последними: чужие моды персонажей успевают добавить свои слоты, а мы встаём после них.
         [HarmonyPriority(Priority.Last)]
         private static void Postfix(PreRunScript __instance)
         {
@@ -29,7 +26,6 @@ namespace CustomCharacters
         }
     }
 
-    /// <summary>Та же логика подсветки, что в игре, но с нашим правилом разблокировки для слотов 3+.</summary>
     [HarmonyPatch(typeof(PreRunScript), "HandleCharacterSelect")]
     internal static class HandleCharacterSelectPatch
     {
@@ -48,7 +44,6 @@ namespace CustomCharacters
                     if (c != null) unlocked = Menu.IsUnlocked(c);
                     else
                     {
-                        // чужой слот: открыт ли он — решает его мод, мы смотрим на его кнопку
                         var b = pr.charImages[i] ? pr.charImages[i].GetComponent<UnityEngine.UI.Button>() : null;
                         unlocked = b == null || b.interactable;
                     }
@@ -61,7 +56,6 @@ namespace CustomCharacters
                 var mine = i >= Plugin.FirstCustomIndex ? Plugin.ByIndex(i) : null;
                 if (mine != null && mine.IsBroken)
                 {
-                    // сломанный пак: красный контур, тёмный силуэт; выбранный — мигает красным
                     bool sel = i == PreRunScript.characterSelected;
                     float pulse = sel ? Mathf.PingPong(Time.unscaledTime, 0.4f) : 0f;
                     if (img) img.color = Color.Lerp(img.color, new Color(0.75f + pulse * 0.6f, 0.15f, 0.15f), dt);
@@ -92,8 +86,6 @@ namespace CustomCharacters
         }
     }
 
-    // ===================== Тексты меню (имя, описание, особенности) =====================
-
     [HarmonyPatch(typeof(Locale), nameof(Locale.GetString))]
     internal static class GetStringPatch
     {
@@ -102,7 +94,6 @@ namespace CustomCharacters
 
         private static bool Prefix(string str, int type, ref string __result)
         {
-            // названия и описания игровых навыков можно переопределить в паке: "skills": { "RES.name": ..., "RES.desc": ... }
             if (type == 3 && Plugin.Active != null && str != null)
             {
                 string key = str == "strength" ? "STR.name" : str == "strengthdsc" ? "STR.desc"
@@ -111,10 +102,9 @@ namespace CustomCharacters
                 if (key != null)
                 {
                     string v = Plugin.Active.GetSkillText(key, Orig(str));
-                    // без своей панели свои навыки видно хотя бы в подсказке к стойкости
                     if (str == "resiliencedsc" && CustomSkills.Any && !SkillPanel.Working)
                     {
-                        bool compact = CustomSkills.Active.Count > 3; // много навыков — только список уровней
+                        bool compact = CustomSkills.Active.Count > 3;
                         v += "\n";
                         foreach (var s in CustomSkills.Active)
                             v += compact
@@ -130,7 +120,7 @@ namespace CustomCharacters
             {
                 string p = "char" + c.Index;
                 if (!str.StartsWith(p)) continue;
-                string field = str.Substring(p.Length); // name / desc / quirks
+                string field = str.Substring(p.Length);
                 if (field != "name" && field != "desc" && field != "quirks") continue;
                 if (c.IsBroken)
                 {
@@ -149,8 +139,6 @@ namespace CustomCharacters
             return true;
         }
     }
-
-    // ===================== Статы =====================
 
     [HarmonyPatch(typeof(Skills), nameof(Skills.BaseSkills))]
     internal static class BaseSkillsPatch
@@ -176,7 +164,6 @@ namespace CustomCharacters
         }
     }
 
-    /// <summary>Старт забега со сломанным паком запрещён: «глухой» клик, ничего не происходит.</summary>
     [HarmonyPatch(typeof(PreRunScript), nameof(PreRunScript.StartRun))]
     internal static class StartRunPatch
     {
@@ -190,7 +177,6 @@ namespace CustomCharacters
         }
     }
 
-    /// <summary>Body.Awake вызывает skills.Setup(charType базы) — подменяем на номер нашего персонажа.</summary>
     [HarmonyPatch(typeof(Skills), nameof(Skills.Setup))]
     internal static class SkillsSetupPatch
     {
@@ -200,8 +186,6 @@ namespace CustomCharacters
         }
     }
 
-    // ===================== Спавн =====================
-
     [HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.SpawnCharacter))]
     internal static class SpawnCharacterPatch
     {
@@ -209,10 +193,9 @@ namespace CustomCharacters
         {
             CustomCharacter c = null;
             if (chr >= Plugin.FirstCustomIndex) c = Plugin.ByIndex(chr);
-            if (c != null && c.IsBroken) c = null; // сюда не должны попадать: старт со сломанным паком заблокирован
+            if (c != null && c.IsBroken) c = null;
             else if (SaveSystem.loadedRun)
             {
-                // в сохранении записан charType базы, а кто это был на самом деле — храним отдельно
                 var saved = Plugin.ById(PlayerPrefs.GetString(SaveGamePatch.Key, ""));
                 if (saved != null && saved.BaseType == chr) c = saved;
             }
@@ -220,7 +203,6 @@ namespace CustomCharacters
             Plugin.Active = c;
             if (c == null)
             {
-                // не наш номер: ванильный персонаж или персонаж чужого мода — пусть спавнит игра или тот мод
                 if (chr >= Plugin.FirstCustomIndex)
                     Plugin.Log.LogInfo($"Персонаж #{chr} не из паков библиотеки — оставляю его игре/другому моду");
                 return true;
@@ -243,7 +225,6 @@ namespace CustomCharacters
         }
     }
 
-    /// <summary>Главное меню читает lastchar как индекс массива из 3 элементов — пишем туда номер базы.</summary>
     [HarmonyPatch(typeof(PlayerCamera), "Awake")]
     internal static class PlayerCameraAwakePatch
     {
@@ -251,7 +232,6 @@ namespace CustomCharacters
         {
             if (Plugin.Active != null) PlayerPrefs.SetInt("lastchar", Plugin.Active.BaseType);
             else if (PlayerPrefs.GetInt("lastchar") >= Plugin.FirstCustomIndex) PlayerPrefs.SetInt("lastchar", 0);
-            // для арта в главном меню: какой пак играли последним ("" — ванильный персонаж)
             PlayerPrefs.SetString(MenuArt.LastPackKey, Plugin.Active?.Id ?? "");
         }
     }
@@ -268,13 +248,6 @@ namespace CustomCharacters
         }
     }
 
-    // ===================== Реплики =====================
-
-    /// <summary>
-    /// Реплики игрока: GetCharacter(str) -> GetCharacter(str, body.charType).
-    /// Торговцы зовут GetCharacter(str, character) сами — их отсекаем счётчиком TraderGuard,
-    /// иначе торговец-Дюна заговорил бы репликами персонажа на базе Дюны.
-    /// </summary>
     [HarmonyPatch(typeof(Locale), nameof(Locale.GetCharacter), new[] { typeof(string), typeof(int) })]
     internal static class GetCharacterPatch
     {

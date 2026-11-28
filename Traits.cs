@@ -9,16 +9,6 @@ using UnityEngine;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Особенности (traits) из character.json:
-    /// "traits": {
-    ///   "quirks": [ "milky.marksman", "milky.nightVision", "milky.ironPsyche" ],  // особенности баз на выбор
-    ///   "heatResistance": 0.5,      // жар: тело нагревается выше 37° на 50% медленнее
-    ///   "coldResistance": 0.5,      // холод: остывает ниже 37° медленнее
-    ///   "neuralBoosterUsed": true,  // нейробустер уже принят: бонусы с начала, повторная доза — как повторная
-    ///   "braingrowHollow": true     // любой глоток мозгороста сразу вызывает «Опустошённость»
-    /// }
-    /// </summary>
     public class TraitSet
     {
         public HashSet<int> Quirks = new HashSet<int>();
@@ -49,12 +39,6 @@ namespace CustomCharacters
         }
     }
 
-    // ===================== Особенности баз на выбор =====================
-
-    /// <summary>
-    /// Особенности Милки/Дюны зашиты в игре проверками «charType == N» в конкретных методах.
-    /// В этих методах (и только в них) подменяем charType игрока на N, если у пака особенность включена.
-    /// </summary>
     internal static class VanillaQuirks
     {
         public class Quirk
@@ -80,7 +64,6 @@ namespace CustomCharacters
         private static readonly FieldInfo CharTypeField = AccessTools.Field(typeof(Body), nameof(Body.charType));
         private static readonly MethodInfo Route = AccessTools.Method(typeof(VanillaQuirks), nameof(CharTypeFor));
 
-        /// <summary>charType для проверки особенности: «как у базы-владельца», если особенность выбрана паком.</summary>
         public static int CharTypeFor(Body body, int quirk)
         {
             var c = Plugin.Active;
@@ -136,12 +119,6 @@ namespace CustomCharacters
         }
     }
 
-    // ===================== Температура =====================
-
-    /// <summary>
-    /// Устойчивость к жару/холоду: любое изменение температуры тела за кадр, которое уводит её дальше от 37°,
-    /// уменьшается на долю устойчивости. Ловит все источники (среда, огонь, мокрая шерсть) одним компонентом.
-    /// </summary>
     internal class TemperatureTrait : MonoBehaviour
     {
         public Body body;
@@ -163,8 +140,6 @@ namespace CustomCharacters
         }
     }
 
-    // ===================== Применение к игроку =====================
-
     internal static class TraitApplier
     {
         private static bool braingrowHooked;
@@ -184,7 +159,6 @@ namespace CustomCharacters
 
             if (t.NeuralBoosterUsed && !body.usedNeuralBooster)
             {
-                // как в Item "neuralbooster": постоянные бонусы и флаг «уже принят»
                 body.usedNeuralBooster = true;
                 body.maxSpeed *= 1.25f;
                 body.moveForce *= 1.25f;
@@ -201,7 +175,6 @@ namespace CustomCharacters
             }.Where(x => x != null)));
         }
 
-        /// <summary>Мозгорост: оборачиваем действие жидкости — после обычного эффекта сразу «Опустошённость».</summary>
         public static void HookBraingrow()
         {
             if (!Liquids.Registry.TryGetValue("braingrow", out var lt) || lt.onDrink == null)

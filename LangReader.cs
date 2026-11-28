@@ -4,12 +4,6 @@ using Newtonsoft.Json.Linq;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Читает ru.json / en.json. Помимо обычного JSON понимает списки реплик в фигурных скобках:
-    ///   "eatGood": { "Вкусно!", "Ещё бы!" }
-    /// Пустые скобки (или только комментарий внутри) = реплик нет, говорит база.
-    /// Разрешены комментарии // и /* */ и лишняя запятая в конце.
-    /// </summary>
     internal static class LangReader
     {
         public static CharacterLang Parse(string text)
@@ -46,16 +40,11 @@ namespace CustomCharacters
             return lang;
         }
 
-        /// <summary>
-        /// { "a", "b" } -> [ "a", "b" ]. Скобка считается списком, если сразу после неё идёт строка,
-        /// а за строкой — запятая или закрывающая скобка (а не двоеточие, как у объекта).
-        /// Заодно убирает висячую запятую перед } и ].
-        /// </summary>
         public static string BraceListsToArrays(string s)
         {
             var sb = new StringBuilder(s.Length);
-            var stack = new Stack<bool>(); // true = эта { стала [
-            int lastSignificant = -1;      // индекс в sb последнего значимого символа (не пробел, не комментарий)
+            var stack = new Stack<bool>();
+            int lastSignificant = -1;
             int i = 0;
             while (i < s.Length)
             {
@@ -131,7 +120,7 @@ namespace CustomCharacters
 
         private static int SkipString(string s, int i)
         {
-            i++; // открывающая "
+            i++;
             while (i < s.Length)
             {
                 if (s[i] == '\\') { i += 2; continue; }

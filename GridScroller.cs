@@ -3,10 +3,6 @@ using UnityEngine.EventSystems;
 
 namespace CustomCharacters
 {
-    /// <summary>
-    /// Прокрутка сетки персонажей: колесо мыши над сеткой и перетаскивание ползунка.
-    /// Своя, а не ScrollRect: так поведение полностью предсказуемо.
-    /// </summary>
     internal class GridScroller : MonoBehaviour
     {
         public RectTransform viewport, content, track, handle;
@@ -49,7 +45,6 @@ namespace CustomCharacters
             handle.anchoredPosition = new Vector2(0f, -(trackH - h) * t);
         }
 
-        /// <summary>Перетаскивание ползунка: смещение мыши по экрану -> прокрутка.</summary>
         public void DragBy(float screenDeltaY)
         {
             if (track == null) return;
