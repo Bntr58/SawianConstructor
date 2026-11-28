@@ -29,7 +29,7 @@ namespace CustomCharacters
         private static Texture2D EmbeddedRow()
         {
             if (embeddedRow != null) return embeddedRow;
-            using (var st = typeof(SkillPanel).Assembly.GetManifestResourceStream("SawianLib.skillRow.png"))
+            using (var st = typeof(SkillPanel).Assembly.GetManifestResourceStream("SawianConstructor.skillRow.png"))
             {
                 if (st == null) return null;
                 var ms = new MemoryStream();
@@ -131,7 +131,7 @@ namespace CustomCharacters
             int vanillaDivider = FindDivider(vanillaGlow, oldLines[0] - vanillaPitch / 2, vanillaPitch / 2);
             float dx = vanillaDivider >= 0 ? (vanillaDivider - labelW) * scale : 0f;
             var rowSprite = Sprite.Create(tpl, new Rect(0, 0, tpl.width, tpl.height), new Vector2(0f, 1f), glowImg.sprite.pixelsPerUnit);
-            Plugin.Log.LogInfo($"панель навыков: шаблон строки из {(src == vanillaGlow ? "игровой панели" : "SawianLib.dll")} {src.width}x{src.height}, " +
+            Plugin.Log.LogInfo($"панель навыков: шаблон строки из {(src == vanillaGlow ? "игровой панели" : "SawianConstructor.dll")} {src.width}x{src.height}, " +
                                $"высота строки {pitch}px, линия на {lineInRow}px, разделитель {labelW}px (в игре {vanillaDivider}px)");
 
             float rowH = pitch * scale;

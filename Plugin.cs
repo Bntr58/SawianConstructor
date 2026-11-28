@@ -8,7 +8,7 @@ using HarmonyLib;
 
 namespace CustomCharacters
 {
-    [BepInPlugin(Guid, "SawianLib", Version)]
+    [BepInPlugin(Guid, "SawianConstructor", Version)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "customcharacters.casualtiesunknown";

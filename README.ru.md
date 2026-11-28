@@ -1,4 +1,4 @@
-# SawianLib
+![Sawian Constructor](docs/images/InfoStart.png)
 
 [English](README.md) | **Русский**
 x
@@ -7,7 +7,7 @@ x
 Для работы необходим [BepInEx 5](https://github.com/BepInEx/BepInEx).
 
 ## Что умеет
-
+![Easy to edit](docs/images/ETEru.png)
 Новый персонаж собирается на основе одного из трех стандартных персонажей: берёт у него скелет, модель и встроенные особенности.
 Дальше все можно настроить под себя:
 
@@ -22,23 +22,23 @@ x
 Если в паке ошибка, он не пропадает молча, а показывается красной карточкой с текстом, что не так.
 
 ## Установка
-
+![Custom skills](docs/images/CSru.png)
 1. Установить желаему версию игры
 2. Скачать [BepInEx 5](https://github.com/BepInEx/BepInEx) и Распаковать в директорию игры (рядом с CasualtiesUnknown.exe)
 3. Запустить и загрузив в меню выйти с игры
-4. Распаковать SawianLib.zip в CasualtiesUnknown\BepInEx\plugins
+4. Распаковать SawianConstructor.zip в CasualtiesUnknown\BepInEx\plugins
 5. Запустить игру и проверть меню выбора персонажа. Если вы видите Манчкина и Альбино - все получилось! Поздравляем!
 
 ```
-BepInEx/plugins/SawianLib/
-  SawianLib.dll
+BepInEx/plugins/SawianConstructor/
+  SawianConstructor.dll
   guide/         гайд и схемы частей тела
   Munchkin/      пример персонажа
   Albino/        ещё один пример
 ```
 
 ## Как сделать своего персонажа
-
+![Like a real one](docs/images/LAROru.png)
 Самый быстрый путь:
 
 1. Скопируй папку `Munchkin` или `Albino` и назови по-своему, например `Lyra`.

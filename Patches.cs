@@ -204,7 +204,7 @@ namespace CustomCharacters
             if (c == null)
             {
                 if (chr >= Plugin.FirstCustomIndex)
-                    Plugin.Log.LogInfo($"Персонаж #{chr} не из паков библиотеки — оставляю его игре/другому моду");
+                    Plugin.Log.LogInfo($"Персонаж #{chr} не из паков конструктора — оставляю его игре/другому моду");
                 return true;
             }
 

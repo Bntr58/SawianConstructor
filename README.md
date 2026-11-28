@@ -1,4 +1,4 @@
-# SawianLib
+![Sawian Constructor](docs/images/InfoStart.png)
 
 **English** | [Русский](README.ru.md)
 
@@ -7,7 +7,7 @@ A custom character mod for Casualties: Unknown. Beginner-friendly, and making a 
 Requires [BepInEx 5](https://github.com/BepInEx/BepInEx).
 
 ## What it can do
-
+![Easy to edit](docs/images/ETEeng.png)
 A new character is built on top of one of the three original characters and takes its skeleton, model and built-in
 quirks. Everything else is yours to change:
 
@@ -22,23 +22,23 @@ The selection menu was reworked to fit any number of characters: a scrollable gr
 right. If a pack has a mistake in it, it doesn't silently vanish. It shows up as a red card that tells you what's wrong.
 
 ## Installing
-
+![Custom skills](docs/images/CSeng.png)
 1. Install the version of the game you want.
 2. Download [BepInEx 5](https://github.com/BepInEx/BepInEx) and unpack it into the game folder (next to CasualtiesUnknown.exe).
 3. Start the game, wait for the main menu, then quit.
-4. Unpack SawianLib.zip into CasualtiesUnknown\BepInEx\plugins.
+4. Unpack SawianConstructor.zip into CasualtiesUnknown\BepInEx\plugins.
 5. Start the game and open character select. If you see Munchkin and Albino, it worked. Congrats!
 
 ```
-BepInEx/plugins/SawianLib/
-  SawianLib.dll
+BepInEx/plugins/SawianConstructor/
+  SawianConstructor.dll
   guide/         guide and body part diagrams
   Munchkin/      example character
   Albino/        another example
 ```
 
 ## Making your own character
-
+![Like a real one](docs/images/LAROeng.png)
 The quickest way:
 
 1. Copy the `Munchkin` or `Albino` folder and give it your own name, like `Lyra`.

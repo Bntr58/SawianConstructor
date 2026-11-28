@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <AssemblyName>SawianLib</AssemblyName>
+    <AssemblyName>SawianConstructor</AssemblyName>
     <RootNamespace>CustomCharacters</RootNamespace>
     <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
     <LangVersion>latest</LangVersion>
@@ -13,7 +13,7 @@
     <GameDir>D:\games\Casualties Unknown</GameDir>
     <Managed>$(GameDir)\CasualtiesUnknown_Data\Managed</Managed>
     <BepInExCore>$(GameDir)\BepInEx\core</BepInExCore>
-    <PluginOut>$(GameDir)\BepInEx\plugins\SawianLib</PluginOut>
+    <PluginOut>$(GameDir)\BepInEx\plugins\SawianConstructor</PluginOut>
   </PropertyGroup>
 
   <ItemGroup>
@@ -40,7 +40,7 @@
   </Target>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources/skillRow.png" LogicalName="SawianLib.skillRow.png" />
+    <EmbeddedResource Include="Resources/skillRow.png" LogicalName="SawianConstructor.skillRow.png" />
   </ItemGroup>
 
 </Project>
