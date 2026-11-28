@@ -1,0 +1,18 @@
+{
+  "name": "[SAW-33] «Munchkin»",
+  "desc": "[FAMILY] «Felidae»\n[SUMMON_PHRASE] «Munthkin ready!»\n[SUCCESS_FORECAST] «0.015%»\n[NOTES] «Never gives up»",
+  "quirks": "[SPLIT_RESILIENCE] - Resilience is split into <color=#77bdf7>MENTAL</color> and <color=#f77777>PHYSICAL</color>.\n[SHORT_STATURE] - You can squeeze through 2-tile gaps.\n[SHORT_PAWS] - Attack range is reduced.\n[I_AM_MUNTHKIN] - Mental resilience grows <color=#9dff9c>1.5x faster</color>, other skills grow <color=#ffa89c>0.75x slower</color>.\n[BRITTLE_BONES] - Fractures happen more often.",
+  "skills": {
+    "RES.name": "<color=#f77777>Phys. resilience</color>",
+    "RES.desc": "Physical fortitude.\n\nIncreases stamina regeneration and, together with STR, carrying capacity.\n\nGrows from jumping, hard landings, being over-encumbered, killing creatures and working out.",
+    "MRES.name": "<color=#77bdf7>Mental resilience</color>",
+    "MRES.desc": "Strength of spirit. Reduces the effect of pain and hand shakiness in minigames.\n\nGrows from enduring pain while conscious and witnessing a trader's death.",
+  "menuStats": "[STR] {STR} \n[RES] {RES} \n[MRES] {MRES} \n[INT] {INT}"
+  },
+  "lines": {
+    "seeGravel": [ "Okay, I'm here.", "So dark...", "Well... Munthkin ready!" ],
+    "eatGood": [ "Tasty!", "Now that's food." ],
+    "eatBad": [ "Ugh...", "Shouldn't have eaten that." ],
+    "tired": [ "Can barely keep my eyes open..." ]
+  }
+}

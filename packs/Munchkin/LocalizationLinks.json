@@ -1,0 +1,6 @@
+{
+  "ru.json": [ "ru-RU" ],
+  "en.json": [ "EN" ],
+
+  "default": "en.json"
+}

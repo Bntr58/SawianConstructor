@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>SawianLib</AssemblyName>
+    <RootNamespace>CustomCharacters</RootNamespace>
+    <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Папка игры. Поменяй, если игра лежит в другом месте. -->
+    <GameDir>D:\games\Casualties Unknown</GameDir>
+    <Managed>$(GameDir)\CasualtiesUnknown_Data\Managed</Managed>
+    <BepInExCore>$(GameDir)\BepInEx\core</BepInExCore>
+    <PluginOut>$(GameDir)\BepInEx\plugins\SawianLib</PluginOut>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx"><HintPath>$(BepInExCore)\BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExCore)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(Managed)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(Managed)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(Managed)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(Managed)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.Physics2DModule"><HintPath>$(Managed)\UnityEngine.Physics2DModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(Managed)\UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(Managed)\UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(Managed)\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(Managed)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UIModule"><HintPath>$(Managed)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(Managed)\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- После сборки кладём dll, паки-примеры и гайд прямо в папку плагина игры.
+       Паки и гайд копируются только если в репозитории файл новее: правки, сделанные прямо в игре, не затираются. -->
+  <Target Name="CopyToGame" AfterTargets="Build">
+    <MakeDir Directories="$(PluginOut)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginOut)" />
+    <Exec Command="robocopy &quot;$(MSBuildProjectDirectory)\packs&quot; &quot;$(PluginOut)&quot; /E /XO /XD _* /NFL /NDL /NJH /NJS /NP" IgnoreExitCode="true" />
+    <Exec Command="robocopy &quot;$(MSBuildProjectDirectory)\docs\guide&quot; &quot;$(PluginOut)\guide&quot; /E /XO /NFL /NDL /NJH /NJS /NP" IgnoreExitCode="true" />
+  </Target>
+
+  <ItemGroup>
+    <!-- шаблон строки панели навыков — вшит в dll -->
+    <EmbeddedResource Include="Resources/skillRow.png" LogicalName="SawianLib.skillRow.png" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,50 @@
+{
+
+  "id": "albino",
+
+  "base": "Milky",
+
+  "alwaysUnlocked": true,
+
+  
+  "stats": { "STR": 6, "RES": 10, "INT": 10 },
+
+  "gainMultipliers": { "STR": 1.5, "RES": 1, "INT": 1.3 },
+
+
+  "skillPanelRows": { "STR", "RES", "INT" },
+
+  "traits": {
+    "scale": 1,
+    "blood": 1.175,
+
+    "quirks": { "milky.marksman", "milky.nightVision", "milky.ironPsyche" },
+
+    "heatResistance": 0.5,
+
+    "neuralBoosterUsed": true,
+
+    "braingrowHollow": true
+  },
+
+  "itemEffects": [
+    {
+      "items": { "chocolatebar" },
+      "effects": { "sicknessAmount": 40, "happiness": -8 },
+      "vomit": true, "chance": 0.5,
+      "say": { "chocolate" }
+    },
+    {
+      "items": { "chocolatemilk" },
+      "effects": { "sicknessAmount": 240, "happiness": -20 },
+      "vomit": true, "chance": 0.5,
+      "say": { "chocolateMilk", "sick" }
+    }
+  ],
+
+  "overrides": {
+    "Body": {
+      "voicePitch": 1.15
+    }
+  }
+}

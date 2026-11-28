@@ -1,0 +1,15 @@
+{
+  "name": "[SAW-01-01] «Albino»",
+  "desc": "[FAMILY] «Canidae»\n[SUMMON_PHRASE] «Cannon fodder...?»\n[SUCCESS_FORECAST] «<0.00001%»\n[NOTES] «Basic entity. Average combat abilities. Has albinism»",
+  "quirks": "[IRON_PSYCHE] - It takes far more to break you mentally. You don't hug without a reason.\n[NIGHT_VISION] - You see better in the dark.\n[MARKSMAN] - Firearm keybinds and ammo counter.\n[HEAT_RESISTANT] - In the heat your body warms up <color=#9dff9c>half as fast</color>.\n[NEUROBOOSTER] - Already taken: you're faster and jump higher. <color=#ffa89c>A second dose is dangerous</color>.\n[BRAINGROW_INTOLERANCE] - Any sip of braingrow leaves you <color=#ffa89c>hollow</color>.\n[CHOCOLATE_INTOLERANCE] - Chocolate makes you <color=#ffa89c>much sicker than usual</color> and may make you throw up.",
+  
+  "lines": {
+    // own lines (used by itemEffects → say)
+    "chocolate": { "Chocolate... shouldn't have.", "It always makes me feel sick...", "Oh. My stomach..." },
+    "chocolateMilk": { "There's chocolate in it... Ugh.", "Shouldn't have drunk that." },
+    "seeGravel": [ "Okay, I'm here.", "So dark...", "Well... Munthkin ready!" ],
+    "eatGood": [ "Tasty!", "Now that's food." ],
+    "eatBad": [ "Ugh...", "Shouldn't have eaten that." ],
+    "tired": [ "Can barely keep my eyes open..." ]
+  }
+}
