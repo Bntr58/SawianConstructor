@@ -17,30 +17,47 @@ namespace CustomCharacters
 
         public static void TryDump(WoundView view)
         {
-            if (done || !Plugin.DumpTemplates.Value || Plugin.Active == null) return;
-            if (view.skillTexts == null || view.skillTexts.Length < 3 || view.skillBars == null || view.skillBars.Length < 3) return;
+            if (done || !Plugin.DumpTemplates.Value || Plugin.Active == null || view == null) return;
+            if (!view.gameObject.activeInHierarchy) return;
 
-            string dir = Path.Combine(Plugin.Active.Folder, "_dump", "original", "skill_panel_full");
+            string dir = Path.Combine(Plugin.Active.Folder, "_dump", "uni_health");
             if (Directory.Exists(dir)) { done = true; return; }
             done = true;
 
             try
             {
-                var parts = view.skillTexts.Select(t => t.transform)
-                    .Concat(view.skillBars.Select(b => b.transform)).ToList();
-                Transform root = CommonAncestor(parts);
-                Transform dumpRoot = root.parent != null && root.parent.GetComponentsInChildren<Transform>(true).Length <= 80
-                    ? root.parent : root;
+                var anchors = new Component[] { view.speciesText, view.versionText, view.bodyStatText, view.brainHealthText, view.bpmText, view.limbNameText }
+                    .Where(x => x != null).Select(x => x.transform).ToList();
+                Transform root = anchors.Count > 0 ? CommonAncestor(anchors) : view.transform;
 
                 Directory.CreateDirectory(dir);
-                DumpSprites(dumpRoot, dir);
-                File.WriteAllText(Path.Combine(dir, "layout.txt"), Layout(view, root, dumpRoot), Encoding.UTF8);
-                Plugin.Log.LogInfo($"[{Plugin.Active.Id}] панель навыков выгружена: {dir}");
+                DumpSprites(root, dir);
+
+                string fields = Path.Combine(dir, "variants");
+                Directory.CreateDirectory(fields);
+                foreach (var f in typeof(WoundView).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+                {
+                    if (f.FieldType == typeof(Sprite))
+                        SaveSprite(f.GetValue(view) as Sprite, fields, f.Name);
+                    else if (f.FieldType == typeof(Sprite[]) && f.GetValue(view) is Sprite[] arr)
+                        for (int i = 0; i < arr.Length; i++) SaveSprite(arr[i], fields, $"{f.Name}_{i}");
+                }
+
+                DumpTree(root, Path.Combine(dir, "layout.txt"));
+                if (root is RectTransform rt) view.StartCoroutine(Screenshot(rt, Path.Combine(dir, "_screenshot.png")));
+                Plugin.Log.LogInfo($"[{Plugin.Active.Id}] панель UNI-HEALTH выгружена: {dir}");
             }
             catch (Exception e)
             {
-                Plugin.Log.LogWarning("Не удалось выгрузить панель навыков: " + e);
+                Plugin.Log.LogWarning("Не удалось выгрузить панель UNI-HEALTH: " + e);
             }
+        }
+
+        private static void SaveSprite(Sprite s, string dir, string prefix)
+        {
+            if (s == null) return;
+            string name = string.Concat((prefix + " (" + s.name + ")").Split(Path.GetInvalidFileNameChars()));
+            File.WriteAllBytes(Path.Combine(dir, name + ".png"), SpriteSwap.SpriteToPng(s));
         }
 
         private static Transform CommonAncestor(List<Transform> ts)
@@ -59,26 +76,6 @@ namespace CustomCharacters
                 if (!seen.Add(name)) continue;
                 File.WriteAllBytes(Path.Combine(dir, name + ".png"), SpriteSwap.SpriteToPng(s));
             }
-        }
-
-        private static string Layout(WoundView view, Transform rowsRoot, Transform dumpRoot)
-        {
-            var sb = new StringBuilder();
-            string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
-            string V(Vector2 v) => $"({F(v.x)}, {F(v.y)})";
-
-            sb.AppendLine("Панель навыков. Координаты — anchoredPosition / sizeDelta в единицах UI, спрайты лежат рядом как <имя>.png");
-            sb.AppendLine($"Корень выгрузки: {TPath(dumpRoot)}");
-            sb.AppendLine($"Общий предок строк: {TPath(rowsRoot)}");
-            sb.AppendLine();
-            for (int i = 0; i < view.skillBars.Length; i++)
-                sb.AppendLine($"skillBars[{i}] = {TPath(view.skillBars[i].transform)}");
-            string[] meaning = { "уровень", "мин. опыт", "опыт", "макс. опыт" };
-            for (int i = 0; i < view.skillTexts.Length; i++)
-                sb.AppendLine($"skillTexts[{i}] ({meaning[i / 3]} {new[] { "STR", "RES", "INT" }[i % 3]}) = {TPath(view.skillTexts[i].transform)}");
-            sb.AppendLine();
-            Walk(dumpRoot, 0, sb, F, V);
-            return sb.ToString();
         }
 
         public static void DumpTree(Transform root, string file)

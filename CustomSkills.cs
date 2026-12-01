@@ -17,6 +17,8 @@ namespace CustomCharacters
         public HashSet<int> Effects = new HashSet<int>();
         public Dictionary<int, float> XpFrom = new Dictionary<int, float>();
         public Dictionary<int, float> XpAlso = new Dictionary<int, float>();
+        public List<int> Replaces = new List<int>();
+        public bool Hidden;
 
         public static SkillDef Parse(JObject j, CustomCharacter owner)
         {
@@ -24,7 +26,8 @@ namespace CustomCharacters
             {
                 Id = ((string)j["id"] ?? "").Trim(),
                 Level = (int?)j["level"] ?? 10,
-                GainMultiplier = (float?)j["gainMultiplier"] ?? 1f,
+                GainMultiplier = (float?)j["gain"] ?? (float?)j["gainMultiplier"] ?? 1f,
+                Hidden = (bool?)j["hidden"] ?? false,
                 Color = (string)j["color"] ?? "#ffffff",
                 AutoDescription = (bool?)j["autoDescription"] ?? true,
             };
@@ -67,6 +70,17 @@ namespace CustomCharacters
             }
             Xp("xpFrom", d.XpFrom);
             Xp("xpAlso", d.XpAlso);
+
+            var rep = j["replaces"];
+            var repList = rep is JArray ra ? ra.Select(t => (string)t).ToList() : rep != null ? new List<string> { (string)rep } : new List<string>();
+            foreach (var r in repList)
+            {
+                int idx = CustomCharacter.VanillaIndex(r);
+                if (idx < 0)
+                    owner.AddError($"Стат {d.Id}: \"replaces\" может быть STR, RES или INT, а не «{r}».",
+                                   $"Stat {d.Id}: \"replaces\" must be STR, RES or INT, not \"{r}\".");
+                else if (!d.Replaces.Contains(idx)) d.Replaces.Add(idx);
+            }
             return d;
         }
     }
@@ -202,15 +216,17 @@ namespace CustomCharacters
             string tpl = c.GetSkillText("menuStats", null);
             if (tpl == null)
             {
-                if (c.Skills.Count <= 2)
+                var parts = (c.SkillPanelRows ?? CustomCharacter.VanillaIds).Select(id =>
                 {
-                    tpl = "[STR] {STR}\n[RES] {RES}\n[INT] {INT}";
-                    foreach (var d in c.Skills) tpl += $"\n<color={d.Color}>[{d.Id}] {{{d.Id}}}</color>";
-                }
+                    var d = c.Skills.FirstOrDefault(s => s.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+                    return d == null ? $"[{id}] {{{id}}}" : $"<color={d.Color}>[{d.Id}] {{{d.Id}}}</color>";
+                }).ToList();
+                if (parts.Count <= 4) tpl = string.Join("\n", parts);
                 else
                 {
-                    tpl = "[STR] {STR}   [RES] {RES}   [INT] {INT}\n<size=85%>" +
-                          string.Join("   ", c.Skills.Select(d => $"<color={d.Color}>[{d.Id}] {{{d.Id}}}</color>")) + "</size>";
+                    var lines = new List<string>();
+                    for (int i = 0; i < parts.Count; i += 3) lines.Add(string.Join("   ", parts.Skip(i).Take(3)));
+                    tpl = "<size=85%>" + string.Join("\n", lines) + "</size>";
                 }
             }
             tpl = tpl.Replace("{STR}", c.Stats[0].ToString())

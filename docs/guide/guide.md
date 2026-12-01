@@ -1,5 +1,7 @@
 # Sawian Constructor — гайд по созданию персонажа
 
+**Русский** | [English](guide.en.md)
+
 Sawian Constructor — конструктор персонажей для Casualties: Unknown. Он добавляет в игру своих персонажей. Персонаж — это
 **папка с файлами** (JSON и PNG): скопировал пример, поменял статы, реплики и картинки — и он в игре.
 Писать код не нужно.
@@ -14,12 +16,13 @@ Sawian Constructor — конструктор персонажей для Casual
 6. [Реплики](#6-реплики)
 7. [Внешний вид: части тела](#7-внешний-вид-части-тела)
 8. [Картинки интерфейса](#8-картинки-интерфейса)
-9. [Статы и свои навыки](#9-статы-и-свои-навыки)
+9. [Статы](#9-статы)
 10. [Особенности тела (traits)](#10-особенности-тела-traits)
 11. [Реакции на предметы (itemEffects)](#11-реакции-на-предметы-itemeffects)
-12. [Ошибки и красные карточки](#12-ошибки-и-красные-карточки)
-13. [Настройки мода и шаблоны](#13-настройки-мода-и-шаблоны)
+12. [Ошибки и предупреждения](#12-ошибки-и-предупреждения)
+13. [Настройки мода](#13-настройки-мода)
 14. [Совместимость и ограничения](#14-совместимость-и-ограничения)
+15. [Ключи: предметы, жидкости, эффекты и опыт статов](#15-ключи)
 
 ---
 
@@ -31,7 +34,7 @@ Sawian Constructor — конструктор персонажей для Casual
 BepInEx/plugins/
   SawianConstructor/
     SawianConstructor.dll  ← сам мод, один на все паки
-    guide.md             ← этот гайд
+    guide/               ← этот гайд
     Munchkin/            ← пример пака
     Albino/              ← пример пака
   ДругойПак/             ← паки можно класть и отдельно, мод найдёт их в любой папке plugins
@@ -54,7 +57,7 @@ BepInEx/plugins/
 
 ```
 Lyra/
-  character.json            ← id, база, статы, навыки, особенности, реакции на предметы
+  character.json            ← id, база, статы, стартовые предметы, особенности, реакции на предметы
   LocalizationLinks.json    ← какой языковой файл для какого языка игры
   ru.json                   ← имя, описание, особенности, реплики (русский)
   en.json                   ← то же на английском
@@ -76,12 +79,13 @@ Lyra/
   "base": "Experiment",
   "alwaysUnlocked": true,
 
-  "stats": { "STR": 9, "RES": 8, "INT": 7 },
-  "gainMultipliers": { "STR": 1.0, "RES": 1.0, "INT": 1.0 },
+  "stats": {
+    "STR": { "level": 9 },
+    "RES": { "level": 8 },
+    "INT": { "level": 7 }
+  },
 
-  "skills": [ ],
-  "skillPanelRows": { "STR", "RES", "INT" },
-
+  "startItems": { "flashlight", "bandage" },
   "traits": { },
   "itemEffects": [ ],
 
@@ -96,13 +100,80 @@ Lyra/
 | `id` | Уникальное имя пака латиницей. По нему сохраняется забег — **не меняй после выхода пака**, иначе старые сохранения не узнают персонажа. |
 | `base` | Базовый персонаж: `Experiment` (Экспи), `Milky` (Милки) или `Dune` (Дюна). От базы берутся скелет, модель, голос, реплики по умолчанию и все встроенные особенности (у Милки — нарколепсия, ночное зрение и т.д.; у Дюны — жабры, хитин и т.д.). |
 | `alwaysUnlocked` | `true` — доступен сразу; `false` — как в игре: нужно пройти игру за базу. |
-| `stats` | Стартовые STR, RES, INT. Для сравнения: Экспи 9/8/7, Милки 4/6/12, Дюна 17/18/0. |
-| `gainMultipliers` | Скорость прокачки STR/RES/INT: 1 — обычная, 0.5 — вдвое медленнее. |
-| `skills` | Свои навыки — [раздел 9](#9-статы-и-свои-навыки). |
-| `skillPanelRows` | Порядок строк на панели навыков — [раздел 9](#9-статы-и-свои-навыки). |
+| `unlock` | Свои условия открытия: убить, скрафтить, найти, дойти до слоя… — [ниже](#как-открыть-персонажа-unlock). Если указан, `alwaysUnlocked` не нужен. |
+| `stats` | Все статы персонажа: игровые STR, RES, INT и свои. Уровень, скорость роста, что показывать и в каком порядке — [раздел 9](#9-статы). Для сравнения: Экспи 9/8/7, Милки 4/6/12, Дюна 17/18/0. |
+| `startItems` | Стартовая экипировка — [ниже](#стартовая-экипировка-startitems). |
 | `traits` | Рост, кровь, особенности — [раздел 10](#10-особенности-тела-traits). |
 | `itemEffects` | Реакции на еду и жидкости — [раздел 11](#11-реакции-на-предметы-itemeffects). |
 | `overrides` | Любые поля компонентов тела после появления: `{ "Body": { "поле": значение }, "Talker": { … } }`. Например `voicePitch` — высота голоса. Неизвестное поле — предупреждение в логе. |
+
+### Как открыть персонажа (`unlock`)
+
+Персонаж закрыт, пока игрок не выполнит условия. Пока закрыт, при наведении на карточку виден список условий
+с прогрессом. Когда всё выполнено, прямо в забеге всплывает «Открыт новый персонаж», и он остаётся открытым навсегда.
+
+```json
+"unlock": {
+  "kill":  { "thornbackelder": 2, "guard": 1 },
+  "craft": { "splint": 1 },
+  "depth": 5
+}
+```
+
+| Условие | Что значит |
+|---|---|
+| `kill` | Убить существ: `{ "id": сколько }`. `"any"` — любых. Считаются смерти рядом с игроком. |
+| `craft` | Скрафтить предметы: `{ "id": сколько }`. `"any"` — что угодно. |
+| `pickup` | Подобрать предметы: `{ "id": сколько }`. Каждый экземпляр считается один раз. |
+| `depth` | Добраться до слоя N. |
+| `deaths` | Умереть N раз (общий счётчик игры). |
+| `win` | Пройти игру: `true` — кем угодно, или список `{ "Experiment", "bebe" }` — за этих персонажей (база или id пака). |
+| `ending` | Получить одну из концовок: `{ "biopod", "escape", "merc" }`. |
+| `achievement` | Получить достижения Steam: `{ "PACIFIST" }`. Уже полученные раньше тоже засчитываются. |
+| `mode` | `"all"` (по умолчанию) — нужно всё; `"any"` — хватит одного. |
+
+- Счётчик пополняется в забегах за **любого** персонажа, кроме обучения.
+- Победы за базу, рекорд глубины и число смертей берутся из сохранений игры, так что старые достижения игрока
+  засчитываются сразу. Убийства, крафт и находки считаются с момента установки мода.
+- Частые id существ: `cavetick`, `thornbackyoung`, `thornbackelder`, `shadecrawler`, `wallbiter`, `frigiant`,
+  `snowstrider`, `scrapeater`, `guard`, `trader`.
+- Не знаешь id — включи `LogUnlockEvents` ([раздел 13](#13-настройки-мода)) и сделай нужное в игре: в логе
+  появится строка вроде `[разблокировки] kill:cavetick = 1`.
+- Проверить условия заново — `ResetUnlocks`.
+
+### Стартовая экипировка (`startItems`)
+
+С чем персонаж начинает забег. Предметы выдаются только **в новом забеге**, на первом слое, сразу после припасов
+из настроек забега. При загрузке сохранения повторно ничего не выдаётся.
+
+```json
+"startItems": [
+  "bikehelmet",
+  { "id": "duffelbag", "contents": { "waterbottle", "chocolatebar" } },
+  "flashlight",
+  { "id": "bandage", "count": 2 },
+  { "pool": "food", "count": 2 }
+]
+```
+
+| Запись | Что значит |
+|---|---|
+| `"flashlight"` | один предмет по id |
+| `{ "id": "bandage", "count": 2 }` | несколько штук, `count` от 1 до 50 |
+| `{ "id": "duffelbag", "contents": { … } }` | контейнер, а в нём — предметы. `contents` пишется так же, как сам `startItems` |
+| `{ "pool": "food", "count": 2 }` | случайные предметы из категории игры: `food`, `water`, `drug`, `medical`, `tool`, `utility`, `container`… |
+
+Если нужны только id и количество, можно короче: `"startItems": { "bandage": 2, "flashlight": 1 }`.
+Список без количества — `"startItems": { "flashlight", "bandage" }`.
+
+Куда попадают предметы:
+- **Одежда и сумки** сразу надеваются. Если слот уже занят, прежний предмет падает рядом.
+- **Остальное** — в свободные слоты, потом в надетые сумки. Что не влезло, лежит у ног.
+- Поэтому сумки лучше писать **первыми**: тогда следующие предметы поместятся в них.
+- Магазины и коробки патронов (`smallmagazine`, `riflemagazine`, `boxof12gauge`) выдаются **полными**, а оружие — заряженным: полный магазин и патрон в патроннике.
+- Предмет, которого нет в игре, не выдаётся, а персонаж подсвечивается жёлтым.
+
+id всех предметов и категорий — в [разделе 15](#15-ключи).
 
 ## 5. Языки и тексты
 
@@ -135,7 +206,7 @@ Lyra/
     "MRES.desc": "Сила духа.",
     "MRES.short": "MRES",
     "RES.name": "Физ. стойкость",
-    "menuStats": "[STR] {STR}\n[RES] {RES} | {MRES}\n[INT] {INT}"
+    "menuStats": "[STR] {STR}\n[RES] {RES} | {MRES}\n[INT] {INT}"   // необязательно
   },
 
   "lines": {
@@ -151,7 +222,7 @@ Lyra/
 | `name` | Имя в меню выбора. |
 | `desc` | Описание (семейство, фраза, прогноз, заметки). Перенос строки — `\n`. |
 | `quirks` | Текст особенностей в меню выбора. **Только текст** — сами особенности задаются в `character.json`. |
-| `skills` | Названия навыков: `<id>.name`, `<id>.desc`, `<id>.short` (подпись на панели). `STR/RES/INT.name` и `.desc` переименовывают игровые навыки для этого персонажа. `menuStats` — строка статов в меню выбора: подставляются `{STR}` `{RES}` `{INT}` и `{id}` своих навыков. |
+| `skills` | Названия статов: `<id>.name`, `<id>.desc`, `<id>.short` (подпись на панели). `STR/RES/INT.name` и `.desc` переименовывают игровые статы для этого персонажа. `menuStats` — своя строка статов в меню выбора, если не устраивает автоматическая: подставляются `{STR}` `{RES}` `{INT}` и `{id}` своих статов. Неизвестный `{id}` — ошибка. |
 | `lines` | Реплики — [раздел 6](#6-реплики). |
 
 Цвет в текстах — тегами `<color=#77bdf7>…</color>`. Если чего-то нет в файле пака — берётся текст базы.
@@ -362,7 +433,7 @@ Lyra/
   Глаза, рот и травмы при этом сдвигай так же — они рисуются отдельными слоями на том же суставе.
 - Обводку по краю деталей лучше не рисовать: детали перекрываются, и будут тёмные швы. Объём — светом и тенью.
 - Деталей, которых нет в паке, остаются от базы.
-- Для базы `Milky` или `Dune` имена и размеры спрайтов свои — выгрузи их шаблонами ([раздел 13](#13-настройки-мода-и-шаблоны)).
+- Для базы `Milky` или `Dune` имена и размеры спрайтов свои.
 
 ## 8. Картинки интерфейса
 
@@ -389,56 +460,671 @@ Lyra/
 Без кадров моргания персонаж не моргает; без `menu_outline` обводка строится из `menu_idle`; без `menu_shine`
 блик базы скрывается. Фон картинок должен быть прозрачным.
 
-## 9. Статы и свои навыки
+## 9. Статы
 
-Игровые навыки — STR, RES, INT (`stats`, `gainMultipliers`). Кроме них можно сделать **свои навыки**:
-навык забирает у STR, RES или INT «хуки» — места в игре, где навык что-то делает, и источники опыта.
-Например, «Харизма» может забрать у INT всё, что связано с торговцами:
-
-```json
-"skills": [
-  {
-    "id": "CHA",
-    "level": 12,
-    "color": "#e8a0c8",
-    "effects": { "traderReputation" },
-    "xpFrom":  { "haggle": 1.0, "traderBuy": 1.0 }
-  }
-]
-```
-
-Обычный INT при этом остаётся и дальше отвечает за крафт, медицину и всё остальное, что Харизма не забрала.
-Пример Манчкина — «ментальная стойкость», которая забирает у RES боль и дрожь рук:
+Все статы персонажа описываются в одном блоке `stats`: игровые STR, RES, INT и свои. **Порядок в блоке —
+это порядок на панели навыков и в меню выбора.**
 
 ```json
-"skills": [
-  {
-    "id": "MRES",
+"stats": {
+  "STR":  { "level": 4, "gain": 0.75 },
+  "RES":  { "level": 4, "gain": 0.75 },
+  "MRES": {
     "level": 16,
-    "gainMultiplier": 1.5,
+    "gain": 1.5,
     "color": "#77bdf7",
     "autoDescription": false,
     "effects": { "painTolerance", "handShake" },
-    "xpFrom":  { "pain": 1.0, "traderDeath": 1.0 },
-    "xpAlso":  { "jump": 0.5 }
+    "xpFrom":  { "pain": 1.0, "traderDeath": 1.0 }
+  },
+  "INT":  { "level": 4, "gain": 0.75 }
+}
+```
+
+Это Манчкин: его «ментальная стойкость» MRES забирает у RES боль и дрожь рук, а остальное остаётся за RES.
+
+### Игровые статы: STR, RES, INT
+
+| Поле | Что значит |
+|---|---|
+| `level` | Стартовый уровень. Не указан — как у базы. |
+| `gain` | Скорость прокачки: 1 — обычная, 0.5 — вдвое медленнее. Не указана — как у базы. |
+| `hidden` | `true` — не показывать на панели и в меню выбора, без сообщений «навык повышен». |
+
+- **STR и RES можно не указывать** — тогда они спрятаны, уровень и рост как у базы.
+- **INT обязателен.** От него всегда считаются крафт и протезы, отвязать их нельзя. Если INT не указан, мод
+  добавит его спрятанным с уровнем и ростом базы, а персонаж будет подсвечен жёлтым с пометкой «Стат INT обязателен».
+- Спрятанный стат **продолжает работать** в игре. Чтобы он ни на что не влиял, отдай всё, что он делает, своим
+  статам (`replaces` или `effects`, см. ниже). Если спрятанный STR или RES ещё на что-то влияет, персонаж
+  подсвечивается жёлтым и пишет, на что именно.
+
+### Свои статы
+
+Любой ключ, кроме STR, RES и INT, — свой стат. Имя — латиница, цифры и `_`, начинается с буквы.
+
+| Поле | Что значит |
+|---|---|
+| `level` | Стартовый уровень. 10 — нейтральный: эффекты считаются от `уровень − 10`, как в игре. |
+| `gain` | Скорость прокачки. |
+| `color` | Цвет стата в меню и на панели. |
+| `replaces` | `"STR"`, `"RES"` или `"INT"` — забрать у игрового стата **всё**: все эффекты и весь опыт. |
+| `effects` | Отдельные эффекты, которые стат забирает себе ([список](#эффекты-статов-effects)). |
+| `xpFrom` | Источники опыта, которые стат **забирает** себе ([список](#источники-опыта-xpfrom--xpalso)). Число — множитель. |
+| `xpAlso` | Источники опыта, которые стат **делит** с другими. |
+| `hidden` | `true` — стат работает, но нигде не показывается. |
+| `autoDescription` | `true` (по умолчанию) — в подсказку дописывается «Влияет на: … / Опыт за: …». |
+
+Короткая запись `"HLT": 5` — свой стат 5-го уровня без эффектов.
+
+**Правила, чтобы не было сюрпризов:**
+- у эффекта может быть только один стат; если два стата забирают один эффект — ошибка;
+- `xpFrom` одного источника тоже только у одного стата; чтобы делить опыт, второму пропиши `xpAlso`;
+- `replaces` забирает только то, что не забрали явно. Так можно поделить стат: одному `replaces`, второму — нужные `effects` и `xpFrom`;
+- два стата с `replaces` на один и тот же игровой стат — ошибка.
+
+Персонаж совсем без игровых статов, у которого RES заменён «Здоровьем», а STR — «Силой»:
+
+```json
+"stats": {
+  "HLT": { "level": 5,  "color": "#ff85a1", "replaces": "RES" },
+  "POW": { "level": 12, "color": "#ffb385", "replaces": "STR" },
+  "INT": { "level": 10, "hidden": true }
+}
+```
+
+Названия своих статов — в языковых файлах (`skills` → `HLT.name`, `HLT.desc`, [раздел 5](#5-языки-и-тексты)).
+Нет названия — стат показывается своим id, а персонаж подсвечивается жёлтым.
+
+Старый формат (`stats` только с числами, `gainMultipliers`, `skills`, `skillPanelRows`) по-прежнему работает.
+
+### Эффекты и источники опыта
+
+Все хуки для `effects`, `xpFrom` и `xpAlso`, а также то, что забрать у игровых статов нельзя, собраны в таблицах
+[раздела 15](#эффекты-статов-effects).
+
+### Панель навыков
+
+Если у персонажа есть свои статы или спрятанные игровые, панель навыков в меню медицины (справа сверху) становится
+списком с прокруткой: видно 3 строки, остальные — колесом мыши над панелью. Строки идут в порядке блока `stats`,
+подпись — текстом в цвет стата.
+
+## 10. Особенности тела (traits)
+
+```json
+"traits": {
+  "scale": 0.85,
+  "blood": 1.5,
+  "quirks": { "milky.marksman", "milky.nightVision", "milky.ironPsyche" },
+  "heatResistance": 0.5,
+  "coldResistance": 0.5,
+  "neuralBoosterUsed": true,
+  "braingrowHollow": true,
+  "narcolepsy": false
+}
+```
+
+| Поле | Что делает |
+|---|---|
+| `scale` | Рост, 0.5–1.5. Скелет и тело становятся короче/длиннее (через рост скелета игры), спрайты — прежнего размера, без размытия. |
+| `blood` | Объём крови, 0.25–4. Считается от крови базы (у Экспи 5 л, у Милки 4 л). Кровопотеря, переливание и восстановление идут пропорционально медленнее/быстрее; литры в меню медицины пересчитываются. |
+| `quirks` | Особенности других персонажей без смены базы: `milky.marksman` — клавиши огнестрела и счётчик патронов; `milky.nightVision` — ночное зрение; `milky.ironPsyche` — железная психика (вместо селфхарма — рвота, срыв только на самом дне, не обнимается без нужды). |
+| `heatResistance` | 0–1: насколько медленнее тело нагревается выше 37°. |
+| `coldResistance` | 0–1: насколько медленнее тело остывает ниже 37°. |
+| `neuralBoosterUsed` | Нейробустер уже принят: скорость ×1.25, прыжок ×1.2 с начала; повторная доза — тяжёлые последствия, как у игры. |
+| `braingrowHollow` | Любой глоток мозгороста сразу роняет и вызывает «Опустошённость». |
+| `narcolepsy` | Нарколепсия Милки: короткий цикл сна и никакого штрафа за сон на жёстком. `false` — убрать её у базы `Milky`, `true` — дать любой базе. Не указано — как у базы. |
+
+## 11. Реакции на предметы (itemEffects)
+
+Срабатывают **поверх** обычного действия предмета и только у игрока за этого персонажа.
+
+```json
+"itemEffects": [
+  {
+    "items": { "chocolatebar" },
+    "effects": { "sicknessAmount": 40, "happiness": -8 },
+    "over": 0,
+    "chance": 0.5,
+    "vomit": true, "ragdoll": false, "hollow": false,
+    "say": { "chocolate" }
   }
 ]
 ```
 
-| Поле | Что значит |
+| Поле | Что делает |
 |---|---|
-| `id` | Короткое имя латиницей. Нельзя `STR`, `RES`, `INT`. |
-| `level` | Стартовый уровень. Уровень 10 — нейтральный: эффекты считаются от `уровень − 10`, как в игре. |
-| `gainMultiplier` | Скорость прокачки. |
-| `color` | Цвет навыка в меню и на панели. |
-| `effects` | Хуки-эффекты: в этих местах вместо STR/RES/INT берётся уровень этого навыка. |
-| `xpFrom` | Источники опыта, которые навык **забирает** (STR/RES/INT их больше не получают). Число — множитель. |
-| `xpAlso` | Источники опыта, которые навык **делит** с STR/RES/INT. |
-| `autoDescription` | `true` (по умолчанию) — в подсказку дописывается «Влияет на: … / Опыт за: …». |
+| `items` | id предметов или жидкостей игры ([предметы](#предметы), [жидкости](#жидкости)). |
+| `effects` | Числовые поля тела, которые прибавляются (можно с минусом): `sicknessAmount` (тошнота), `happiness` (настроение), `hunger`, `thirst`, `temperature`, `energy`, `caffeinated`… Для **предметов** — за одно использование, для **жидкостей** — за выпитый литр (стакан ≈ 0.25 л). |
+| `over` | Секунд: 0 — сразу, иначе эффект набегает равномерно за это время. |
+| `chance` | Вероятность срабатывания, 0–1 (по умолчанию 1). |
+| `vomit` / `ragdoll` / `hollow` | Стошнить / уронить / «Опустошённость». |
+| `say` | **Ключи реплик** (случайный из списка): сначала ищется в `lines` языкового файла пака, потом среди реплик базы в переводе игры. Ключа нет нигде — персонаж промолчит, в логе предупреждение. |
 
-Названия навыков — в языковых файлах (`skills` → `MRES.name` и т.д., [раздел 5](#5-языки-и-тексты)).
+Подходит жидкость или любой предмет с действием «использовать» (еда, `neuralbooster`, `bandage`…): в таблице
+предметов они помечены «используется».
 
-### Эффекты (`effects`)
+Если id — жидкость, эффект срабатывает при питье (из бутылки, банки, лужи); бутылка с этой жидкостью отдельно не
+считается — эффект не сработает дважды.
+
+## 12. Ошибки и предупреждения
+
+Если с паком что-то не так, он **не пропадает молча**.
+
+**Красная карточка — ошибка.** Карточка становится красной с надписью «ОШИБКА» и текстом (полный текст — при
+наведении и справа при клике), начать забег нельзя. Три игровых персонажа доступны всегда.
+
+**Жёлтая подсветка — предупреждение.** Играть можно, но что-то, скорее всего, работает не так, как задумано.
+Текст — внизу карточки, при наведении и в конце особенностей справа. Предупреждения:
+- не указан INT (добавлен спрятанным);
+- спрятанный STR или RES всё ещё на что-то влияет;
+- у своего стата нет названия в языковом файле;
+- нет ни одного языкового файла;
+- в `unlock` нет условий или в `unlock.win` указан несуществующий персонаж;
+- в `startItems` предмет, которого нет в игре, или `contents` у предмета, который не контейнер.
+
+Что считается ошибкой:
+- битый `character.json` (с номером строки);
+- `base` не Experiment / Milky / Dune;
+- одинаковый `id` у двух паков — блокируются **оба**;
+- в `LocalizationLinks.json` указан файл, которого нет; ошибка в `ru.json` / `en.json`;
+- неизвестный хук или поле стата, два стата с одинаковым id, один эффект или `xpFrom` у двух статов,
+  два `replaces` на один игровой стат, неизвестный `{id}` в `menuStats`, строка в `skillPanelRows` без такого навыка;
+- `traits.scale` вне 0.5–1.5, `traits.blood` вне 0.25–4, неизвестная особенность в `quirks`;
+- неизвестное поле тела в `itemEffects → effects`;
+- неизвестное условие в `unlock`, концовка не biopod / escape / merc, количество не целое число от 1;
+- в `startItems`: неизвестное поле, нет ни `id`, ни `pool`, нет такой категории, `count` не от 1 до 50.
+
+Подробности всегда в `BepInEx/LogOutput.log` (строки с `SawianConstructor`). Неизвестный id предмета, ключ реплики или
+поле в `overrides` — только предупреждение в логе, пак работает.
+
+## 13. Настройки мода
+
+Файл настроек: `BepInEx/config/customcharacters.casualtiesunknown.cfg`.
+
+| Настройка | По умолчанию | Что делает |
+|---|---|---|
+| `NewSelectScreen` | `true` | Новый экран выбора (сетка слева, описание справа). `false` — раскладка игры. |
+| `LogMenuLayout` | `true` | Писать в лог раскладку меню выбора (для отладки). |
+| `LogUnlockEvents` | `false` | **Для авторов паков.** Писать в лог каждое событие для `unlock` с id: убийство, крафт, находка, концовка, достижение. |
+| `ResetUnlocks` | `false` | **Для авторов паков.** При запуске закрыть всех персонажей паков и обнулить счётчики `unlock`. Сам выключается. |
+
+
+## 14. Совместимость и ограничения
+
+- **Сохранения** привязаны к `id` пака: забег за пак загрузится его же персонажем.
+- **Чужие моды персонажей**: их слоты остаются в меню, свои паки встают после них.
+- **DressMyScav**: скин базы может наложиться и на пак с той же базой — проверь, если пользуешься им.
+- **Одежда** на персонаже выглядит так же, как на его базе (у одежды свои спрайты под каждую базу).
+- **INT**: свои навыки могут забрать торговлю, взлом, чтение и распознавание, но не крафт и медицину.
+- **Рост** (`scale`) меняет скелет; сильно маленький рост (около 0.5) может мешать в узких местах и на лестницах — проверяй.
+
+## 15. Ключи
+
+Справочник id, которые пишутся в файлы пака. Названия предметов — как в английской версии игры.
+
+- [Предметы](#предметы) — для `startItems`, `itemEffects`, `unlock` (`craft`, `pickup`)
+- [Категории предметов](#категории-предметов) — для `startItems` → `pool`
+- [Жидкости](#жидкости) — для `itemEffects`
+- [Эффекты статов](#эффекты-статов-effects) — для `stats` → `effects`
+- [Источники опыта](#источники-опыта-xpfrom--xpalso) — для `stats` → `xpFrom` / `xpAlso`
+- [Что забрать нельзя](#что-забрать-нельзя)
+
+### Предметы
+
+Сгруппированы по категориям игры. «Надевается» — предмет одежды или сумка, в скобках слот: два предмета на один слот одновременно не надеть. «Используется» — у предмета есть действие «использовать» (еда, препараты, приборы); такие подходят для `itemEffects`.
+
+**food** — еда (25)
+
+| id | Название | Заметки |
+|---|---|---|
+| `animalflesh` | Animal flesh | используется |
+| `banana` | Banana | используется |
+| `bread` | Bread | используется |
+| `bucketofchicken` | Bucket of chicken | используется |
+| `burger` | Burger | используется |
+| `cake` | Cake | используется |
+| `candybar` | Candy bar | используется |
+| `cereal` | Cereal | используется |
+| `chips` | Chips | используется |
+| `chocolatebar` | Chocolate bar | используется |
+| `cookies` | Box of cookies | используется |
+| `dogfood` | Dog food | используется |
+| `experimentflesh` | Yellow flesh | используется |
+| `fleshchunk` | Big flesh chunk | используется |
+| `foliagemeal` | Foliage meal | используется |
+| `hardcandy` | Candy | используется |
+| `ketchup` | Ketchup bottle | используется |
+| `nondescriptcan` | Nondescript can | используется |
+| `nutrientbar` | Nutrient bar | используется |
+| `pancake` | Pancakes | используется |
+| `paprikash` | Paprikash | используется |
+| `pemmican` | Pemmican | используется |
+| `pizzaslice` | Pizza slice | используется |
+| `popcorn` | Popcorn | используется |
+| `steak` | Steak | используется |
+
+**water** — напитки и ёмкости с водой (13)
+
+| id | Название | Заметки |
+|---|---|---|
+| `alcohol` | Bottle of alcohol | используется |
+| `applejuice` | Apple juice carton | используется |
+| `chocolatemilk` | Chocolate milk bottle | используется |
+| `coffee` | Coffee cup | используется |
+| `energydrink` | Energy drink can | используется |
+| `icetea` | Iced tea bottle | используется |
+| `lemonade` | Lemonade jar | используется |
+| `milk` | Milk carton | используется |
+| `sodabottle` | Soda bottle | используется |
+| `sodacan` | Soda can | используется |
+| `soup` | Soup bowl | используется |
+| `waterbottle` | Water bottle | используется |
+| `waterjug` | Water jug | используется |
+
+**drug** — препараты: шприцы, таблетки (22)
+
+| id | Название | Заметки |
+|---|---|---|
+| `amiodarone` | Amiodarone bottle | используется |
+| `antibiotics` | Antibiotics bottle | используется |
+| `antidepressants` | Antidepressant bottle | используется |
+| `antirad` | Anti-rad bottle | используется |
+| `antiserum` | Antiserum syringe |  |
+| `bloodcoagulant` | Procoagulant syringe |  |
+| `ceftriaxone` | Ceftriaxone syringe |  |
+| `clottingmush` | Clotting mush |  |
+| `combatpen` | Combat pen |  |
+| `fentanyl` | Fentanyl syringe |  |
+| `heroin` | Heroin syringe |  |
+| `keratinbooster` | Keratin booster | используется |
+| `mindwipe` | Mindwipe | используется |
+| `morphine` | Morphine syringe |  |
+| `naloxone` | Naloxone syringe |  |
+| `naltrexone` | Naltrexone bottle | используется |
+| `opium` | Opium syringe |  |
+| `painkillers` | Painkiller bottle | используется |
+| `sleepingpills` | Sleeping pills packet | используется |
+| `sodiumnitroprusside` | Sodium nitroprusside bottle | используется |
+| `streptokinase` | Streptokinase syringe |  |
+| `vasopressin` | Vasopressin bottle | используется |
+
+**medical** — медицина: перевязка, шины, кровь, наборы (28)
+
+| id | Название | Заметки |
+|---|---|---|
+| `adhesivebandage` | Adhesive bandages |  |
+| `alginate` | Alginate dressing |  |
+| `analgesicgauze` | Medical gauze |  |
+| `autopump` | Auto-pump | надевается (верхняя одежда) |
+| `bandage` | Dressing |  |
+| `bleach` | Bleach bottle | используется |
+| `bloodbag` | Blood bag | используется |
+| `bloodbaghuman` | Red blood bag | используется |
+| `boneweldingtool` | Bone welding tool |  |
+| `braingrow` | Braingrow bottle | используется |
+| `bruisekit` | Bruise kit |  |
+| `chestdrain` | Chest drain |  |
+| `disinfectant` | Antiseptic bottle |  |
+| `icepack` | Ice pack |  |
+| `lrd` | L.R.D. |  |
+| `makeshiftlrd` | Makeshift L.R.D. |  |
+| `medicalsuture` | Medical suture |  |
+| `paincream` | Relief cream bottle |  |
+| `plasticbandage` | Plastic dressing |  |
+| `rag` | Old rag | используется |
+| `ringersolution` | Small IV bag | используется |
+| `rippeddressing` | Ripped dressing |  |
+| `saline` | IV bag | используется |
+| `splint` | Splint |  |
+| `sterilizedbandage` | Sterilized dressing |  |
+| `tourniquet` | Tourniquet |  |
+| `tweezers` | Tweezers |  |
+| `woundglue` | Wound glue |  |
+
+**tool** — инструменты: копать, рубить, чинить (22)
+
+| id | Название | Заметки |
+|---|---|---|
+| `claws` | Claw pack | используется |
+| `crudecleaver` | Crude cleaver | используется |
+| `heavydrill` | Heavy drill | используется |
+| `machete` | Machete | используется |
+| `makeshiftwrench` | Makeshift wrench | используется |
+| `minilaserdrill` | Mini laser drill | используется |
+| `pickaxe` | Pickaxe | используется |
+| `pitchfork` | Metal pitchfork | используется |
+| `plasmacutter` | Plasma cutter | используется |
+| `primitivediggingtool` | Metal digging tool | используется |
+| `rake` | Rake | используется |
+| `shovel` | Metal shovel | используется |
+| `sickle` | Metal sickle | используется |
+| `sledgehammer` | Sledgehammer | используется |
+| `trowel` | Trowel | используется |
+| `wooddiggingtool` | Wooden digging tool | используется |
+| `woodpickaxe` | Wooden pickaxe | используется |
+| `woodpitchfork` | Wooden pitchfork | используется |
+| `woodshovel` | Wooden shovel | используется |
+| `woodsickle` | Wooden sickle | используется |
+| `woodtrowel` | Wooden trowel | используется |
+| `wrench` | Wrench | используется |
+
+**utility** — снаряжение: свет, оружие, одежда, приборы, батарейки (57)
+
+| id | Название | Заметки |
+|---|---|---|
+| `aed` | Automated external defibrillator |  |
+| `armwarmers` | Arm warmers | надевается (руки) |
+| `autozoomgoggles` | Auto-zoom goggles | надевается (глаза) |
+| `balaclava` | Balaclava | надевается (балаклава) |
+| `bellyarmor` | Belly armor | надевается (грудь спереди) |
+| `bikehelmet` | Bicycle helmet | надевается (голова) |
+| `blindfold` | Blindfold | надевается (повязка на глаза) |
+| `blueprint` | Blueprint | используется |
+| `carapace` | Carapace | надевается (верхняя одежда) |
+| `climbingclaws` | Climbing claws | надевается (кисти) |
+| `climbingrope` | Climbing rope | используется |
+| `dustmask` | Dust mask | надевается (рот) |
+| `dynamite` | Dynamite | используется |
+| `earmuffs` | Earmuffs | надевается (голова) |
+| `emergencylight` | Emergency light | используется |
+| `filterstraw` | Filter straw |  |
+| `flashlight` | Flashlight | используется |
+| `geigercounter` | Geiger counter | используется |
+| `grapplinghook` | Grappling hook | используется |
+| `handcrank` | Hand crank charger | используется |
+| `headlamp` | Headlamp | надевается (голова) |
+| `holidayhat` | Holiday hat | надевается (голова) |
+| `hoodie` | Hoodie | надевается (верхняя одежда) |
+| `jetpack` | Jetpack | надевается (спина) |
+| `kneepads` | Kneepads | надевается (колени) |
+| `lantern` | Lantern |  |
+| `largebattery` | Large battery |  |
+| `latexgloves` | Latex gloves | надевается (кисти) |
+| `lightbulb` | Lightbulb |  |
+| `lighter` | Lighter |  |
+| `limbwraps` | Limb wraps | надевается (обмотки) |
+| `liquidcentrifuge` | Liquid centrifuge | используется |
+| `liquidpouch` | Liquid pouch | надевается (грудь спереди) |
+| `lockpickingkit` | Lock-picking kit |  |
+| `manualdefibrillator` | Manual defibrillator |  |
+| `mediumbattery` | Medium battery |  |
+| `minifleshrebuilder` | Mini flesh rebuilder |  |
+| `mp3player` | MP3 player | используется |
+| `peo` | P.E.O. limb |  |
+| `pistol` | Pistol | используется |
+| `plushie` | Plushie | используется |
+| `rangefinder` | Rangefinder | используется |
+| `rifle` | Rifle | используется |
+| `safetyglasses` | Safety glasses | надевается (глаза) |
+| `scaffoldingpack` | Scaffolding pack | используется |
+| `scarf` | Scarf | надевается (шея) |
+| `scubadivinggear` | Advanced scuba diving gear | надевается (спина) |
+| `shotgun` | Pump-action shotgun | используется |
+| `sleepingbag` | Sleeping bag | используется |
+| `smallbattery` | Small battery |  |
+| `sneakers` | Sneakers | надевается (ступни) |
+| `spacedrain` | Space-drain | используется |
+| `steelprosthesis` | Steel prosthesis |  |
+| `terrainscanner` | Terrain scanner | используется |
+| `torch` | Torch |  |
+| `tornshirt` | Torn shirt | надевается (торс) |
+| `watch` | Electronic watch | используется |
+
+**container** — сумки и контейнеры (17)
+
+| id | Название | Заметки |
+|---|---|---|
+| `bandolier` | Bandolier | надевается (патронташ) |
+| `belt` | Belt | надевается (пояс) |
+| `bigpack` | Backpack | надевается (спина) |
+| `box` | Cardboard box |  |
+| `brokenbag` | Ripped bag |  |
+| `duffelbag` | Duffel bag | надевается (спина) |
+| `fannypack` | Fanny pack | надевается (грудь спереди) |
+| `gravbag` | Grav-Bag |  |
+| `legpouch` | Leg pouch | надевается (бедро) |
+| `materialpouch` | Material pouch | надевается (бедро сзади) |
+| `medkit` | Med-kit |  |
+| `plasticbag` | Plastic bag |  |
+| `pouch` | Pouch |  |
+| `purse` | Purse |  |
+| `smallpack` | Small backpack | надевается (спина) |
+| `toolbox` | Toolbox |  |
+| `trashbag` | Trash bag |  |
+
+**custom** — не выпадает в луте: крафт, растения, части существ, материалы (104)
+
+| id | Название | Заметки |
+|---|---|---|
+| `12gauge` | 12-Gauge buckshot |  |
+| `556round` | 5.56 round |  |
+| `9mmround` | 9mm round |  |
+| `antisepticmush` | Antiseptic mush |  |
+| `aquapple` | Aquapple | используется |
+| `autoinjector` | Auto-injector |  |
+| `blobflesh` | Blobflesh | используется |
+| `bloodcrystalshard` | Blood crystal shard |  |
+| `bloodsac` | Blood sac | используется |
+| `bowlofcereal` | Bowl of cereal | используется |
+| `boxof12gauge` | Box of 12-Gauge | используется |
+| `browncap` | Browncap | используется |
+| `bucketofnochicken` | Bucket of no chicken |  |
+| `bulbskin` | Popskin | используется |
+| `bunchunk` | Bunchunk | используется |
+| `bundleofwires` | Bundle of wires |  |
+| `cactusflesh` | Cactus flesh | используется |
+| `campfire` | Campfire |  |
+| `canteen` | Canteen | используется |
+| `canvas` | Canvas |  |
+| `carcass` | Stiff carcass |  |
+| `carcasssplint` | Carcass splint |  |
+| `casing` | Casing |  |
+| `charcoal` | Charcoal |  |
+| `cryogeniccore` | Cryogenic core |  |
+| `digestioncrystalshard` | Digestion crystal shard |  |
+| `drillrepairkit` | Drill repair kit |  |
+| `droppings` | Droppings | используется |
+| `dryfoliage` | Dried foliage | используется |
+| `emissivecrystalshard` | Emissive crystal shard |  |
+| `epda` | E-PDA | используется |
+| `exposedcore` | Exposed core | используется |
+| `firestarter` | Firestarter |  |
+| `flammablepowder` | Flammable powder |  |
+| `flexiglass` | Flexiglass |  |
+| `flimsyknife` | Flimsy knife | используется |
+| `foliage` | Foliage | используется |
+| `foliagebag` | Foliage bag |  |
+| `frigiantfruit` | Frigiant fruit | используется |
+| `funguschunk` | Fungus chunk | используется |
+| `geofruit` | Geofruit | используется |
+| `glowplantfruit` | Glowplant fruit |  |
+| `heatfernsponge` | Heatfern sponge | используется |
+| `helluce` | Helluce | используется |
+| `ilmenitechunk` | Ilmenite chunk |  |
+| `internalorgans` | Internal organs | используется |
+| `largecarcass` | Large carcass |  |
+| `lcdscreen` | LCD screen |  |
+| `magazinebase` | Magazine base |  |
+| `makeshiftdiggingtool` | Makeshift digging tool | используется |
+| `makeshiftheadlamp` | Makeshift headlamp | надевается (голова) |
+| `makeshifthelmet` | Makeshift helmet | надевается (голова) |
+| `makeshiftrifle` | Makeshift rifle | используется |
+| `minibarrel` | Mini-barrel | используется |
+| `musharm` | Wrapvine |  |
+| `mushpear` | Numberry | используется |
+| `mushtail` | Naptail | используется |
+| `nails` | Nails |  |
+| `neuralbooster` | Neural booster | используется |
+| `nopopcorn` | No popcorn |  |
+| `oxygencrystalshard` | Oxygen crystal shard |  |
+| `peglimb` | Peg limb |  |
+| `plasticchunk` | Chunk of plastic |  |
+| `popfruit` | Popfruit | используется |
+| `present` | Present | используется |
+| `processedcopper` | Processed copper |  |
+| `rawcopper` | Raw copper |  |
+| `reliefcrystalshard` | Relief crystal shard |  |
+| `riflemagazine` | Rifle magazine | используется |
+| `riothelmet` | Riot helmet | надевается (голова) |
+| `rope` | Rope |  |
+| `roselight` | Rose light |  |
+| `rosepod` | Rose pod | используется |
+| `ryebulb` | Rye bulb |  |
+| `ryeflour` | Rye flour |  |
+| `scrapcube` | Scrap cube |  |
+| `scrappanel` | Scrap panel |  |
+| `scraptube` | Scrap tube |  |
+| `slingbag` | Sling bag | надевается (спина) |
+| `smallmagazine` | Small magazine | используется |
+| `soothingcrystalshard` | Soothing crystal shard |  |
+| `spicevineleaf` | Spiceleaf | используется |
+| `spraybottle` | Spray bottle |  |
+| `stick` | Stick |  |
+| `stonefruitclosed` | Stuck stone fruit | используется |
+| `stonefruitopen` | Stone fruit | используется |
+| `striderpelt` | Strider pelt | надевается (верхняя одежда) |
+| `string` | String |  |
+| `syringe` | Syringe |  |
+| `tacticalboots` | Tactical boots | надевается (ступни) |
+| `tacticalgloves` | Tactical gloves | надевается (кисти) |
+| `titaniummachete` | Titanium machete | используется |
+| `titaniummultitool` | Titanium multitool | используется |
+| `titaniumpickaxe` | Titanium pickaxe | используется |
+| `titaniumrod` | Titanium rod |  |
+| `titaniumsheet` | Titanium sheet |  |
+| `titaniumslab` | Titanium slab |  |
+| `traumarig` | Trauma rig | надевается (грудь спереди) |
+| `turbulentcrystalshard` | Turbulent crystal shard |  |
+| `venomgland` | Venom gland | используется |
+| `woodcube` | Wood cube |  |
+| `woodpanel` | Wood panel |  |
+| `woodsandals` | Wood sandals | надевается (ступни) |
+| `woodscraps` | Wood scraps |  |
+
+**trash** — хлам (2)
+
+| id | Название | Заметки |
+|---|---|---|
+| `circuitboard` | Circuit board |  |
+| `scrapmetal` | Scrap metal | используется |
+
+**unobtainable** — обычно не достать: чипы и особые предметы (10)
+
+| id | Название | Заметки |
+|---|---|---|
+| `aichip` | MINI-AI chip |  |
+| `capacitorchip` | Micro-SINGLEBTR 1CHRG capacitor |  |
+| `craftingbottle` | Temporary bottle | используется |
+| `kineticchip` | Kinetic Transmitter chip |  |
+| `mercscarf` | M.E.R.C. scarf | надевается (шея) |
+| `nanotechscanner` | Nano-tech scanner | используется |
+| `redfoliage` | Red foliage | используется |
+| `regenerationchip` | REL-Hyper-Regeneration Booster chip |  |
+| `rejuvenationchip` | 0.0.7-Emergency Rejuvenation chip |  |
+| `swapchip` | 0.2.9-Mind-Swap chip |  |
+
+### Категории предметов
+
+Для `{ "pool": "…" }` в `startItems`: выдаётся случайный предмет этой категории — как в луте игры.
+
+| Категория | Что внутри | Предметов |
+|---|---|---|
+| `food` | еда | 25 |
+| `water` | напитки и ёмкости с водой | 13 |
+| `drug` | препараты: шприцы, таблетки | 22 |
+| `medical` | медицина: перевязка, шины, кровь, наборы | 28 |
+| `tool` | инструменты: копать, рубить, чинить | 22 |
+| `utility` | снаряжение: свет, оружие, одежда, приборы, батарейки | 57 |
+| `container` | сумки и контейнеры | 17 |
+| `custom` | не выпадает в луте: крафт, растения, части существ, материалы | 104 |
+| `trash` | хлам | 2 |
+| `unobtainable` | обычно не достать: чипы и особые предметы | 10 |
+
+### Жидкости
+
+Для `itemEffects`: эффект срабатывает при питье этой жидкости — из бутылки, банки, лужи. Значения `effects` считаются за выпитый литр (стакан ≈ 0.25 л).
+
+| id | Название |
+|---|---|
+| `alcohol` | Alcohol |
+| `alienblood` | Alien blood |
+| `amiodarone` | Amiodarone |
+| `antibiotics` | Antibiotics |
+| `antidepressants` | Antidepressants |
+| `antirad` | Anti-rad |
+| `antiserum` | Antiserum |
+| `antivenom` | Antivenom |
+| `applejuice` | Apple juice |
+| `biochem` | Bio-chem fluid |
+| `bleach` | Bleach |
+| `blood` | Blood |
+| `braingrow` | Braingrow |
+| `carbonatedwater` | Carbonated water |
+| `ceftriaxone` | Ceftriaxone |
+| `cereal` | Cereal mix |
+| `chloroform` | Chloroform |
+| `chocolatemilk` | Chocolate milk |
+| `coffee` | Coffee |
+| `dirtywater` | Dirty water |
+| `disinfectant` | Antiseptic |
+| `energydrink` | Energy drink |
+| `epinephrine` | Epinephrine |
+| `fat` | Fat |
+| `fentanyl` | Fentanyl |
+| `groundwater` | Groundwater |
+| `heroin` | Heroin |
+| `highgradestimulant` | Medical-grade stimulant |
+| `hotsauce` | Hot sauce |
+| `icecream` | Ice cream |
+| `icetea` | Iced tea |
+| `keratinbooster` | Keratin-booster |
+| `ketchup` | Ketchup |
+| `lemonade` | Lemonade |
+| `localanesthetic` | Local anesthetic |
+| `lowgradestimulant` | Off-brand stimulant |
+| `lrdserum` | L.R.D. Serum |
+| `lumalgae` | Lumalgae |
+| `mercury` | Mercury |
+| `midgradestimulant` | Hard stimulant |
+| `milk` | Milk |
+| `mindwipe` | Mindwipe |
+| `mold` | Mold |
+| `morphine` | Morphine |
+| `naloxone` | Naloxone |
+| `naltrexone` | Naltrexone |
+| `oil` | Oil |
+| `oliveoil` | Olive oil |
+| `opium` | Opium |
+| `orangejuice` | Orange juice |
+| `oxyline` | Oxyline |
+| `painkillers` | Painkillers |
+| `powderedmilk` | Powdered milk |
+| `procoagulant` | Procoagulant |
+| `producejuice` | Produce juice |
+| `radwater` | Clean water (на деле радиоактивная) |
+| `redblood` | Red blood |
+| `redsludge` | Red sludge |
+| `refinedjuice` | Refined juice |
+| `reliefcream` | Relief cream |
+| `ringersolution` | Ringer's solution |
+| `saline` | Saline |
+| `sap` | Tree sap |
+| `sleepingpills` | Sleeping pills |
+| `soap` | Soap |
+| `soda` | Soda |
+| `sodiumnitroprusside` | Sodium nitroprusside |
+| `soup` | Soup |
+| `sportsdrink` | Sports drink |
+| `streptokinase` | Streptokinase |
+| `urine` | Lemonade (на деле моча) |
+| `vasopressin` | Vasopressin |
+| `water` | Clean water |
+| `woundglue` | Wound glue |
+| `yogurt` | Yogurt |
+
+### Эффекты статов (`effects`)
+
+На что влияют статы. Свой стат забирает эффект через `effects` или целиком через `replaces` ([раздел 9](#9-статы)).
 
 | Хук | Обычно у | Что делает |
 |---|---|---|
@@ -452,7 +1138,7 @@ Lyra/
 | `carryCapacityRES` | RES | грузоподъёмность, часть от RES |
 | `handShake` | RES | дрожь рук в мини-играх (−6% за уровень выше 10) |
 | `squatSpeed` | RES | скорость приседаний |
-| `traderReputation` | INT | стартовая репутация у торговца (+4 за уровень от 10). От репутации зависят цены, просьба подвинуться, объятия |
+| `traderReputation` | INT | стартовая репутация у торговца (+4 за уровень от 10). От неё зависят цены, просьба подвинуться, объятия |
 | `defibEstimate` | INT | точность ручной дефибрилляции (разброс −5 за уровень) |
 | `lockpicking` | INT | уровень взлома отмычкой в мини-игре |
 | `lockpickingRequirement` | INT | можно ли вообще взламывать замки (нужно 10+) |
@@ -460,6 +1146,8 @@ Lyra/
 | `itemRecognition` | INT | распознавание предметов |
 
 ### Источники опыта (`xpFrom` / `xpAlso`)
+
+За что статы получают опыт. `xpFrom` — забрать источник себе, `xpAlso` — делить с другими. Число в `xpFrom` / `xpAlso` — множитель опыта.
 
 | Хук | Обычно у | За что |
 |---|---|---|
@@ -484,123 +1172,12 @@ Lyra/
 
 ### Что забрать нельзя
 
-Эти места остаются за игровыми навыками при любых настройках:
+Эти места остаются за игровыми статами при любых настройках:
 
-| Навык | Что |
+| Стат | Что |
 |---|---|
 | INT | крафт: какие рецепты видны, их сложность и качество результата |
 | INT | медицина: шанс навредить при установке протеза и похожих действиях |
 | INT | опыт за чертежи (+25), нанотех (+200) и обучение в начале игры |
-| STR, RES, INT | достижение за 16 во всех трёх навыках |
+| STR, RES, INT | достижение за 16 во всех трёх статах |
 | STR, RES, INT | опыт из консоли разработчика |
-
-### Панель навыков
-
-Если у персонажа есть свои навыки, панель навыков в меню медицины (справа сверху) становится списком с прокруткой:
-видно 3 строки, остальные — колесом мыши над панелью. Строки рисуются по шаблону, вшитому в мод, подпись —
-текстом в цвет навыка. Порядок строк — `skillPanelRows`, например `{ "STR", "MRES", "RES", "INT" }`
-(по умолчанию: STR, RES, свои навыки, INT).
-
-## 10. Особенности тела (traits)
-
-```json
-"traits": {
-  "scale": 0.85,
-  "blood": 1.5,
-  "quirks": { "milky.marksman", "milky.nightVision", "milky.ironPsyche" },
-  "heatResistance": 0.5,
-  "coldResistance": 0.5,
-  "neuralBoosterUsed": true,
-  "braingrowHollow": true
-}
-```
-
-| Поле | Что делает |
-|---|---|
-| `scale` | Рост, 0.5–1.5. Скелет и тело становятся короче/длиннее (через рост скелета игры), спрайты — прежнего размера, без размытия. |
-| `blood` | Объём крови, 0.25–4. Считается от крови базы (у Экспи 5 л, у Милки 4 л). Кровопотеря, переливание и восстановление идут пропорционально медленнее/быстрее; литры в меню медицины пересчитываются. |
-| `quirks` | Особенности других персонажей без смены базы: `milky.marksman` — клавиши огнестрела и счётчик патронов; `milky.nightVision` — ночное зрение; `milky.ironPsyche` — железная психика (вместо селфхарма — рвота, срыв только на самом дне, не обнимается без нужды). |
-| `heatResistance` | 0–1: насколько медленнее тело нагревается выше 37°. |
-| `coldResistance` | 0–1: насколько медленнее тело остывает ниже 37°. |
-| `neuralBoosterUsed` | Нейробустер уже принят: скорость ×1.25, прыжок ×1.2 с начала; повторная доза — тяжёлые последствия, как у игры. |
-| `braingrowHollow` | Любой глоток мозгороста сразу роняет и вызывает «Опустошённость». |
-
-## 11. Реакции на предметы (itemEffects)
-
-Срабатывают **поверх** обычного действия предмета и только у игрока за этого персонажа.
-
-```json
-"itemEffects": [
-  {
-    "items": { "chocolatebar" },
-    "effects": { "sicknessAmount": 40, "happiness": -8 },
-    "over": 0,
-    "chance": 0.5,
-    "vomit": true, "ragdoll": false, "hollow": false,
-    "say": { "chocolate" }
-  }
-]
-```
-
-| Поле | Что делает |
-|---|---|
-| `items` | id предметов или жидкостей игры (списки ниже). |
-| `effects` | Числовые поля тела, которые прибавляются (можно с минусом): `sicknessAmount` (тошнота), `happiness` (настроение), `hunger`, `thirst`, `temperature`, `energy`, `caffeinated`… Для **предметов** — за одно использование, для **жидкостей** — за выпитый литр (стакан ≈ 0.25 л). |
-| `over` | Секунд: 0 — сразу, иначе эффект набегает равномерно за это время. |
-| `chance` | Вероятность срабатывания, 0–1 (по умолчанию 1). |
-| `vomit` / `ragdoll` / `hollow` | Стошнить / уронить / «Опустошённость». |
-| `say` | **Ключи реплик** (случайный из списка): сначала ищется в `lines` языкового файла пака, потом среди реплик базы в переводе игры. Ключа нет нигде — персонаж промолчит, в логе предупреждение. |
-
-**Жидкости:** water carbonatedwater milk powderedmilk applejuice orangejuice lemonade icetea soda coffee energydrink
-sportsdrink chocolatemilk soup cereal yogurt icecream ketchup hotsauce oliveoil alcohol urine mold radwater dirtywater
-groundwater producejuice refinedjuice blood redblood alienblood saline ringersolution morphine painkillers opium heroin
-fentanyl naloxone naltrexone ceftriaxone antibiotics antidepressants antivenom antiserum antirad keratinbooster
-sleepingpills procoagulant epinephrine oxyline sodiumnitroprusside vasopressin amiodarone streptokinase braingrow
-mindwipe bleach mercury chloroform disinfectant soap lumalgae redsludge oil sap fat highgradestimulant midgradestimulant
-lowgradestimulant lrdserum biochem reliefcream localanesthetic woundglue
-
-**Еда (предметы):** bread cake banana foliagemeal burger pancake pizzaslice bucketofchicken pemmican cookies chips
-dogfood hardcandy candybar chocolatebar paprikash nondescriptcan nutrientbar fleshchunk experimentflesh animalflesh.
-Подходит и любой другой предмет с действием «использовать»: `neuralbooster`, `bandage`…
-
-Если id — жидкость, эффект срабатывает при питье (из бутылки, банки, лужи); бутылка с этой жидкостью отдельно не
-считается — эффект не сработает дважды.
-
-## 12. Ошибки и красные карточки
-
-Если с паком что-то не так, он **не пропадает молча**: в меню выбора он становится красной карточкой «ОШИБКА»
-с текстом ошибки (полный текст — при наведении и справа при клике), а начать им забег нельзя. Три игровых
-персонажа доступны всегда.
-
-Что считается ошибкой:
-- битый `character.json` (с номером строки);
-- `base` не Experiment / Milky / Dune;
-- одинаковый `id` у двух паков — блокируются **оба**;
-- в `LocalizationLinks.json` указан файл, которого нет; ошибка в `ru.json` / `en.json`;
-- неизвестный хук навыка, два навыка с одинаковым id, строка в `skillPanelRows` без такого навыка;
-- `traits.scale` вне 0.5–1.5, `traits.blood` вне 0.25–4, неизвестная особенность в `quirks`;
-- неизвестное поле тела в `itemEffects → effects`.
-
-Подробности всегда в `BepInEx/LogOutput.log` (строки с `SawianConstructor`). Неизвестный id предмета, ключ реплики или
-поле в `overrides` — только предупреждение в логе, пак работает.
-
-## 13. Настройки мода и шаблоны
-
-Файл настроек: `BepInEx/config/customcharacters.casualtiesunknown.cfg`.
-
-| Настройка | По умолчанию | Что делает |
-|---|---|---|
-| `DumpTemplates` | `false` | **Для авторов паков.** Включи на один запуск — в папку пака `_dump/` выгрузятся оригиналы игры: спрайты тела и глаз базы, портреты, окно загрузки, параметры тела, реплики базы на текущем языке, панель навыков; арт главного меню всех трёх персонажей — в `SawianConstructor/_dump/menu_art/`. Потом выключи. |
-| `NewSelectScreen` | `true` | Новый экран выбора (сетка слева, описание справа). `false` — раскладка игры. |
-| `LogMenuLayout` | `true` | Писать в лог раскладку меню выбора (для отладки). |
-
-Часть шаблонов появляется в главном меню и меню выбора, часть — только когда начнёшь забег за персонажа пака.
-
-## 14. Совместимость и ограничения
-
-- **Сохранения** привязаны к `id` пака: забег за пак загрузится его же персонажем.
-- **Чужие моды персонажей**: их слоты остаются в меню, свои паки встают после них.
-- **DressMyScav**: скин базы может наложиться и на пак с той же базой — проверь, если пользуешься им.
-- **Одежда** на персонаже выглядит так же, как на его базе (у одежды свои спрайты под каждую базу).
-- **INT**: свои навыки могут забрать торговлю, взлом, чтение и распознавание, но не крафт и медицину.
-- **Рост** (`scale`) меняет скелет; сильно маленький рост (около 0.5) может мешать в узких местах и на лестницах — проверяй.

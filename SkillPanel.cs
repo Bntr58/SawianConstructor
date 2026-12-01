@@ -22,7 +22,7 @@ namespace CustomCharacters
 
         public static bool Working => built;
 
-        public static bool Wanted(CustomCharacter c) => c != null && !c.IsBroken && c.Skills.Count > 0;
+        public static bool Wanted(CustomCharacter c) => c != null && !c.IsBroken && (c.Skills.Count > 0 || c.HiddenStats.Count > 0);
 
         private static Texture2D embeddedRow;
 

@@ -14,8 +14,10 @@ namespace CustomCharacters
         public HashSet<int> Quirks = new HashSet<int>();
         public float HeatResistance, ColdResistance;
         public bool NeuralBoosterUsed, BraingrowHollow;
+        // null = as the base; false removes Milky's narcolepsy, true gives it to anyone.
+        public bool? Narcolepsy;
 
-        public bool Any => Quirks.Count > 0 || HeatResistance > 0 || ColdResistance > 0 || NeuralBoosterUsed || BraingrowHollow;
+        public bool Any => Quirks.Count > 0 || HeatResistance > 0 || ColdResistance > 0 || NeuralBoosterUsed || BraingrowHollow || Narcolepsy != null;
 
         public static TraitSet Parse(JObject t, CustomCharacter owner)
         {
@@ -35,6 +37,12 @@ namespace CustomCharacters
             s.ColdResistance = Mathf.Clamp01((float?)t["coldResistance"] ?? 0f);
             s.NeuralBoosterUsed = (bool?)t["neuralBoosterUsed"] ?? false;
             s.BraingrowHollow = (bool?)t["braingrowHollow"] ?? false;
+            if (t["narcolepsy"] != null)
+            {
+                if (t["narcolepsy"].Type != JTokenType.Boolean)
+                    owner.AddError("traits.narcolepsy: нужно true или false.", "traits.narcolepsy: expected true or false.");
+                else s.Narcolepsy = (bool)t["narcolepsy"];
+            }
             return s;
         }
     }
@@ -165,6 +173,8 @@ namespace CustomCharacters
                 body.jumpSpeed *= 1.2f;
             }
 
+            if (t.Narcolepsy != null) Narcolepsy.ApplyToBody(body, t.Narcolepsy.Value);
+
             Plugin.Log.LogInfo($"[{c.Id}] особенности: " + string.Join(", ", new[]
             {
                 t.Quirks.Count > 0 ? string.Join(", ", t.Quirks.Select(i => VanillaQuirks.All[i].Id)) : null,
@@ -172,6 +182,7 @@ namespace CustomCharacters
                 t.ColdResistance > 0 ? $"холод −{t.ColdResistance:P0}" : null,
                 t.NeuralBoosterUsed ? "нейробустер принят" : null,
                 t.BraingrowHollow ? "мозгорост → опустошённость" : null,
+                t.Narcolepsy == true ? "нарколепсия" : t.Narcolepsy == false ? "без нарколепсии" : null,
             }.Where(x => x != null)));
         }
 
@@ -207,5 +218,53 @@ namespace CustomCharacters
     internal static class TraitLoadPatch
     {
         private static void Postfix() => TraitApplier.ResyncPlayer();
+    }
+}
+
+namespace CustomCharacters
+{
+    // Milky's narcolepsy: a faster sleep cycle (Body.sleepCycleSpeed on her prefab)
+    // and no "slept badly" debuff on waking (Body.WakeUp checks charType == 1).
+    internal static class Narcolepsy
+    {
+        private static float? milkySpeed, expiSpeed;
+
+        private static float PrefabSpeed(string prefab, ref float? cache)
+        {
+            if (cache == null)
+            {
+                var go = Resources.Load<GameObject>("Special/Characters/" + prefab);
+                var b = go != null ? go.GetComponentInChildren<Body>(true) : null;
+                cache = b != null ? b.sleepCycleSpeed : 1f;
+            }
+            return cache.Value;
+        }
+
+        public static void ApplyToBody(Body body, bool on)
+        {
+            body.sleepCycleSpeed = on ? PrefabSpeed("Milky", ref milkySpeed) : PrefabSpeed("Experiment", ref expiSpeed);
+        }
+
+        public static bool? ForBody(Body body)
+        {
+            var c = Plugin.Active;
+            if (c == null || c.Traits.Narcolepsy == null || PlayerCamera.main == null || PlayerCamera.main.body != body) return null;
+            return c.Traits.Narcolepsy;
+        }
+    }
+
+    [HarmonyPatch(typeof(Body), nameof(Body.WakeUp))]
+    internal static class NarcolepsyWakeUpPatch
+    {
+        private static void Prefix(Body __instance, out int __state)
+        {
+            __state = __instance.charType;
+            var n = Narcolepsy.ForBody(__instance);
+            if (n == null) return;
+            if (n.Value) __instance.charType = 1;
+            else if (__instance.charType == 1) __instance.charType = 0;
+        }
+
+        private static void Postfix(Body __instance, int __state) => __instance.charType = __state;
     }
 }

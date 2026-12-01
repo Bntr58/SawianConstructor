@@ -20,6 +20,8 @@ namespace CustomCharacters
         internal static ConfigEntry<bool> DumpTemplates;
         internal static ConfigEntry<bool> LogMenuLayout;
         internal static ConfigEntry<bool> NewSelectScreen;
+        internal static ConfigEntry<bool> LogUnlockEvents;
+        internal static ConfigEntry<bool> ResetUnlocks;
 
         internal static readonly List<CustomCharacter> Characters = new List<CustomCharacter>();
 
@@ -40,7 +42,19 @@ namespace CustomCharacters
             LogMenuLayout = Config.Bind("Debug", "LogMenuLayout", true,
                 "Писать в лог структуру меню выбора персонажа (полезно, если слот встал криво).");
 
+            LogUnlockEvents = Config.Bind("Debug", "LogUnlockEvents", false,
+                "Для авторов паков: писать в лог id убитых существ, скрафченных и найденных предметов, концовок и достижений — чтобы знать, что вписать в \"unlock\".");
+
+            ResetUnlocks = Config.Bind("Debug", "ResetUnlocks", false,
+                "Для авторов паков: при запуске забыть, какие персонажи паков открыты, и обнулить счётчики разблокировок (убийства, крафт, находки). Сам выключится после сброса.");
+            if (ResetUnlocks.Value)
+            {
+                UnlockProgress.Reset();
+                ResetUnlocks.Value = false;
+            }
+
             LoadCharacters();
+            UnlockProgress.Validate();
             var harmony = new Harmony(Guid);
             harmony.PatchAll(typeof(Plugin).Assembly);
             SkillHooks.Apply(harmony);

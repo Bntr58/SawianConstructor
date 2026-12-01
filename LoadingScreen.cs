@@ -19,7 +19,6 @@ namespace CustomCharacters
                 int first = c.BaseType, layer = c.BaseType + half;
                 if (layer >= pods.Length) return;
 
-                if (Plugin.DumpTemplates.Value) Dump(c, pods[first], pods[layer]);
 
                 Sprite a = Load(c, "loading_pod.png", pods[first]);
                 Sprite b = Load(c, "loading_layer.png", pods[layer]);

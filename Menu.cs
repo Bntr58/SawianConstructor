@@ -28,14 +28,12 @@ namespace CustomCharacters
             if (src.transform.parent != prev.transform.parent || step.sqrMagnitude < 1f)
                 step = new Vector2(src.rectTransform.rect.width * 1.1f, 0f);
 
-            if (Plugin.DumpTemplates.Value) DumpScreen(pr);
 
             int k = 0;
             foreach (var c in Plugin.Characters)
             {
                 k++;
                 Vector2 offset = step * k;
-                if (Plugin.DumpTemplates.Value && !c.IsBroken) Templates.DumpVanilla(c, pr);
 
                 GameObject go = Object.Instantiate(src.gameObject, src.transform.parent);
                 go.name = "CustomChar_" + c.Id;
@@ -46,7 +44,6 @@ namespace CustomCharacters
                 Image inner = CloneRelated(pr.charInnerImages[2], src, go, offset);
                 Image podium = CloneRelated(pr.charPodiums[2], src, go, offset);
 
-                if (Plugin.DumpTemplates.Value && !c.IsBroken) Templates.DumpMenu(c, outer, inner);
 
                 string portraitFile = c.UiFile("portrait.png");
                 string outerFile = c.UiFile("portrait_outer.png");
@@ -75,12 +72,23 @@ namespace CustomCharacters
                     tip.tipName = (CustomCharacter.IsRussian() ? "Ошибка пака " : "Pack error ") + c.FolderName;
                     tip.tipDesc = c.Error;
                 }
-                else if (!IsUnlocked(c))
+                else
                 {
-                    var tip = go.AddComponent<UITooltip>();
-                    tip.skipLocale = true;
-                    tip.tipName = Locale.GetOther("characterunlock");
-                    tip.tipDesc = Locale.GetOther("characterunlockdsc");
+                    if (c.HasWarnings) AddWarningLabel(go, pr, c);
+                    if (!IsUnlocked(c))
+                    {
+                        var tip = go.AddComponent<UITooltip>();
+                        tip.skipLocale = true;
+                        tip.tipName = Locale.GetOther("characterunlock");
+                        tip.tipDesc = c.Unlock != null ? c.Unlock.Describe() : Locale.GetOther("characterunlockdsc");
+                    }
+                    else if (c.HasWarnings)
+                    {
+                        var tip = go.AddComponent<UITooltip>();
+                        tip.skipLocale = true;
+                        tip.tipName = (CustomCharacter.IsRussian() ? "Предупреждения " : "Warnings: ") + c.FolderName;
+                        tip.tipDesc = c.Warning;
+                    }
                 }
 
                 pr.charImages.Add(outer);
@@ -242,6 +250,29 @@ namespace CustomCharacters
             Copy(pr.charPodiums.Count > from ? pr.charPodiums[from] : null, podium);
         }
 
+        private static void AddWarningLabel(GameObject card, PreRunScript pr, CustomCharacter c)
+        {
+            var rt = card.transform as RectTransform;
+            var go = new GameObject("CC_WarningLabel", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
+            var lrt = (RectTransform)go.transform;
+            lrt.SetParent(rt, false);
+            lrt.anchorMin = new Vector2(0f, 0f);
+            lrt.anchorMax = new Vector2(1f, 0.22f);
+            lrt.offsetMin = lrt.offsetMax = Vector2.zero;
+            var t = go.GetComponent<TMPro.TextMeshProUGUI>();
+            if (pr.charSelectName != null) t.font = pr.charSelectName.font;
+            string first = c.Warning.Split('\n')[0];
+            if (first.Length > 60) first = first.Substring(0, 57) + "...";
+            t.text = "[!] " + first;
+            t.color = new Color(1f, 0.82f, 0.3f);
+            t.alignment = TMPro.TextAlignmentOptions.Center;
+            t.enableWordWrapping = true;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 6f;
+            t.fontSizeMax = rt.rect.width * 0.09f;
+            t.raycastTarget = false;
+        }
+
         private static void AddErrorLabel(GameObject card, PreRunScript pr, CustomCharacter c)
         {
             var rt = card.transform as RectTransform;
@@ -279,7 +310,7 @@ namespace CustomCharacters
         }
 
         public static bool IsUnlocked(CustomCharacter c) =>
-            c.AlwaysUnlocked || PlayerPrefs.GetInt("wonchar" + c.BaseType) > 0;
+            c.AlwaysUnlocked || (c.Unlock != null ? UnlockProgress.IsUnlocked(c) : PlayerPrefs.GetInt("wonchar" + c.BaseType) > 0);
 
         private static Image CloneRelated(Image related, Image srcRoot, GameObject cloneRoot, Vector2 offset)
         {

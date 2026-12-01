@@ -7,23 +7,19 @@
   "alwaysUnlocked": true,
 
   
-  "stats": { "STR": 4, "RES": 4, "INT": 4 },
-
-  "gainMultipliers": { "STR": 0.75, "RES": 0.75, "INT": 0.75 },
-
-  "skills": [
-    {
-      "id": "MRES",
+  "stats": {
+    "STR": { "level": 4, "gain": 0.75 },
+    "RES": { "level": 4, "gain": 0.75 },
+    "MRES": {
       "level": 16,
-      "gainMultiplier": 1.5,
+      "gain": 1.5,
       "color": "#77bdf7",
       "autoDescription": false,
-      "effects": [ "painTolerance", "handShake" ],
+      "effects": { "painTolerance", "handShake" },
       "xpFrom": { "pain": 1.0, "traderDeath": 1.0 }
-    }
-  ],
-
-  "skillPanelRows": [ "STR", "RES", "MRES", "INT" ],
+    },
+    "INT": { "level": 4, "gain": 0.75 }
+  },
 
   "traits": { "scale": 0.6 },
 

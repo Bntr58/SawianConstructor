@@ -16,7 +16,6 @@ namespace CustomCharacters
         {
             try
             {
-                if (Plugin.DumpTemplates.Value) Dump(__instance);
 
                 var c = Plugin.ById(PlayerPrefs.GetString(LastPackKey, ""));
                 if (c == null) return;

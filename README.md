@@ -16,6 +16,8 @@ quirks. Everything else is yours to change:
 - Body sprites and every eye expression, the menu portrait, the loading screen picture and the main menu art;
 - Height, blood volume, resistance to heat or cold, and quirks borrowed from other characters
   (Milky's night vision, for example);
+- Custom unlock conditions: kill an enemy, craft an item, reach a layer, get an ending;
+- Starting equipment: specific items, filled bags or random items from a game category;
 - Reactions to food and drinks: chocolate makes you sick, juice cheers you up, and so on.
 
 The selection menu was reworked to fit any number of characters: a scrollable grid on the left, details on the
@@ -56,8 +58,9 @@ The smallest possible `character.json`:
 }
 ```
 
-Everything else is covered in the [full guide](docs/guide/guide.md) (in Russian for now): every field, all the line
-keys, body parts with their sizes, and the lists of items you can attach reactions to.
+Everything else is covered in the [full guide](docs/guide/guide.en.md) ([Russian version](docs/guide/guide.md)): every
+field, all the line keys, body parts with their sizes, and reference tables of every item, liquid, stat effect and XP
+source.
 
 ## Warning
 

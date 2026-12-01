@@ -22,7 +22,7 @@ namespace CustomCharacters
             var c = PreRunScript.characterSelected >= Plugin.FirstCustomIndex ? Plugin.ByIndex(PreRunScript.characterSelected) : null;
             if (c == null) return;
             if (c.IsBroken) { __instance.charSelectStats.text = "<color=#ff5555>[STR] —\n[RES] —\n[INT] —</color>"; return; }
-            if (c.Skills.Count == 0 && c.GetSkillText("menuStats", null) == null) return;
+            if (c.Skills.Count == 0 && c.HiddenStats.Count == 0 && c.GetSkillText("menuStats", null) == null) return;
             __instance.charSelectStats.enableWordWrapping = true;
             __instance.charSelectStats.text = CustomSkills.MenuStats(c);
         }

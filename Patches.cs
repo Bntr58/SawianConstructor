@@ -16,8 +16,6 @@ namespace CustomCharacters
             try
             {
                 Menu.AddSlots(__instance);
-                if (Plugin.DumpTemplates.Value)
-                    foreach (var c in Plugin.Working) Templates.DumpLines(c);
             }
             catch (Exception e)
             {
@@ -54,6 +52,7 @@ namespace CustomCharacters
                 var inner = pr.charInnerImages[i];
                 var pod = pr.charPodiums[i];
                 var mine = i >= Plugin.FirstCustomIndex ? Plugin.ByIndex(i) : null;
+                Color tint = mine != null && mine.HasWarnings ? new Color(1f, 0.82f, 0.3f) : Color.white;
                 if (mine != null && mine.IsBroken)
                 {
                     bool sel = i == PreRunScript.characterSelected;
@@ -65,19 +64,19 @@ namespace CustomCharacters
                 }
                 if (!unlocked)
                 {
-                    if (img) img.color = Color.Lerp(img.color, new Color(0.3f, 0.3f, 0.3f), dt);
+                    if (img) img.color = Color.Lerp(img.color, new Color(0.3f, 0.3f, 0.3f) * tint, dt);
                     if (inner) inner.color = Color.black;
                 }
                 else if (i == PreRunScript.characterSelected)
                 {
-                    if (img) img.color = Color.Lerp(img.color, Color.white, dt);
+                    if (img) img.color = Color.Lerp(img.color, Color.white * tint, dt);
                     if (inner) inner.color = Color.Lerp(inner.color, Color.white, dt);
                     float a = Mathf.PingPong(Time.unscaledTime * 0.5f, 0.5f);
-                    if (pod) pod.color = Color.Lerp(pod.color, new Color(1f, 1f, 1f, a), dt);
+                    if (pod) pod.color = Color.Lerp(pod.color, new Color(tint.r, tint.g, tint.b, a), dt);
                 }
                 else
                 {
-                    if (img) img.color = Color.Lerp(img.color, new Color(0.5f, 0.5f, 0.5f), dt);
+                    if (img) img.color = Color.Lerp(img.color, new Color(0.5f, 0.5f, 0.5f) * tint, dt);
                     if (inner) inner.color = Color.Lerp(inner.color, new Color(0.3f, 0.3f, 0.3f), dt);
                     if (pod) pod.color = Color.Lerp(pod.color, new Color(1f, 1f, 1f, 0f), dt);
                 }
@@ -134,6 +133,8 @@ namespace CustomCharacters
                     return false;
                 }
                 __result = c.GetMenuText(field) ?? Locale.GetOther("char" + c.BaseType + field);
+                if (field == "quirks" && c.HasWarnings)
+                    __result += $"\n\n<color=#ffd24d>[!] {c.Warning.Replace("\n", "\n[!] ")}</color>";
                 return false;
             }
             return true;

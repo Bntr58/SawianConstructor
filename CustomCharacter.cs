@@ -21,7 +21,7 @@ namespace CustomCharacters
 
     public class CustomCharacter
     {
-        private static readonly string[] BaseNames = { "Experiment", "Milky", "Dune" };
+        internal static readonly string[] BaseNames = { "Experiment", "Milky", "Dune" };
 
         public string Id;
         public int Index;
@@ -47,6 +47,17 @@ namespace CustomCharacters
         }
 
         public string Error => IsRussian() ? (ErrorRu ?? ErrorEn) : (ErrorEn ?? ErrorRu);
+
+        public string WarnRu, WarnEn;
+        public bool HasWarnings => WarnRu != null || WarnEn != null;
+        public string Warning => IsRussian() ? (WarnRu ?? WarnEn) : (WarnEn ?? WarnRu);
+
+        public void AddWarning(string ru, string en)
+        {
+            WarnRu = WarnRu == null ? ru : WarnRu + "\n" + ru;
+            WarnEn = WarnEn == null ? en : WarnEn + "\n" + en;
+            Plugin.Log.LogWarning($"[{Id}] {ru}");
+        }
 
         public void AddError(string ru, string en)
         {
@@ -81,24 +92,44 @@ namespace CustomCharacters
                              $"LocalizationLinks.json points to \"{f}\", but the file is missing.");
                     continue;
                 }
-                try { LangReader.Parse(File.ReadAllText(p)); }
+                try { StatsParser.CheckLang(this, f, LangReader.Parse(File.ReadAllText(p))); }
                 catch (Exception e)
                 {
                     AddError($"Ошибка в {f}: {e.Message}", $"Error in {f}: {e.Message}");
                 }
             }
             if (files.Count == 0 && !Directory.GetFiles(Folder, "*.json").Any(x => !x.EndsWith("character.json") && !x.EndsWith("LocalizationLinks.json")))
-                Plugin.Log.LogWarning($"[{Id}] нет файлов реплик (ru.json / en.json) — имя и реплики будут как у базы");
+                AddWarning("Нет языковых файлов (ru.json / en.json): имя и реплики будут как у базы.", "No language files (ru.json / en.json): name and lines will be the base character's.");
         }
 
         public int BaseType;
         public string BasePrefab;
         public bool AlwaysUnlocked = true;
+        public UnlockRule Unlock;
 
         public int[] Stats;
         public float[] GainMults;
 
         public List<SkillDef> Skills = new List<SkillDef>();
+
+        public HashSet<int> HiddenStats = new HashSet<int>();
+
+        public static readonly string[] VanillaIds = { "STR", "RES", "INT" };
+
+        public static int VanillaIndex(string id)
+        {
+            string u = (id ?? "").Trim().ToUpperInvariant();
+            if (u == "PRES") u = "RES";
+            return Array.IndexOf(VanillaIds, u);
+        }
+
+        public bool IsVisible(string id)
+        {
+            int v = VanillaIndex(id);
+            if (v >= 0) return !HiddenStats.Contains(v);
+            var d = Skills.FirstOrDefault(s => s.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+            return d != null && !d.Hidden;
+        }
 
         public string[] SkillPanelRows;
 
@@ -111,6 +142,8 @@ namespace CustomCharacters
         public TraitSet Traits = new TraitSet();
 
         public List<ItemEffect> ItemEffects = new List<ItemEffect>();
+
+        public List<StartItem> StartItems = new List<StartItem>();
 
         private Dictionary<string, List<string>> langLinks = new Dictionary<string, List<string>>();
         private string defaultLangFile;
@@ -142,10 +175,21 @@ namespace CustomCharacters
             c.BasePrefab = BaseNames[bt];
 
             c.AlwaysUnlocked = (bool?)j["alwaysUnlocked"] ?? true;
+            if (j["unlock"] != null)
+            {
+                c.Unlock = UnlockRule.Parse(j["unlock"], c);
+                if (j["alwaysUnlocked"] != null && (bool)j["alwaysUnlocked"])
+                    c.AddWarning("Есть \"unlock\", но \"alwaysUnlocked\": true. Условия не действуют.", "There is \"unlock\" but \"alwaysUnlocked\": true. The conditions do nothing.");
+                else c.AlwaysUnlocked = false;
+            }
 
             var st = j["stats"] as JObject;
             var gm = j["gainMultipliers"] as JObject;
             int[] vanilla = global::Skills.BaseSkills(bt);
+            bool newFormat = st != null && st.Properties().Any(p => p.Value.Type == JTokenType.Object || (VanillaIndex(p.Name) < 0 && p.Name != "MRES"));
+            if (newFormat) StatsParser.Parse(c, j, st, vanilla, bt);
+            else
+            {
             c.Stats = new[]
             {
                 (int?)st?["STR"] ?? vanilla[0],
@@ -174,7 +218,12 @@ namespace CustomCharacters
                 }
             }
 
+            }
+
             c.Overrides = j["overrides"] as JObject;
+            c.StartItems = CustomCharacters.StartItems.Parse(j["startItems"], c);
+            try { CustomCharacters.StartItems.Validate(c, c.StartItems); }
+            catch (Exception e) { Plugin.Log.LogWarning($"[{c.Id}] startItems: проверка id не удалась: {e.Message}"); }
             if (j["itemEffects"] is JArray ie)
                 foreach (var t in ie.OfType<JObject>()) c.ItemEffects.Add(ItemEffect.Parse(t, c));
             if (j["traits"] is JObject traits)
@@ -187,13 +236,21 @@ namespace CustomCharacters
                 if (c.Scale < 0.5f || c.Scale > 1.5f)
                     c.AddError($"traits.scale = {c.Scale}: допустимо от 0.5 до 1.5.", $"traits.scale = {c.Scale}: allowed range is 0.5 to 1.5.");
             }
-            if (j["skillPanelRows"] is JArray spr)
-                c.SkillPanelRows = spr.Select(t => ((string)t ?? "").Trim().ToUpperInvariant()).Select(s => s == "PRES" ? "RES" : s).ToArray();
-            else
-                c.SkillPanelRows = new[] { "STR", "RES" }.Concat(c.Skills.Select(s => s.Id.ToUpperInvariant())).Concat(new[] { "INT" }).ToArray();
-            foreach (var r in c.SkillPanelRows)
-                if (r != "STR" && r != "RES" && r != "INT" && !c.Skills.Any(s => s.Id.Equals(r, StringComparison.OrdinalIgnoreCase)))
-                    c.AddError($"В skillPanelRows строка «{r}», но такого навыка нет.", $"skillPanelRows has \"{r}\", but there is no such skill.");
+            if (!newFormat)
+            {
+                if (j["skillPanelRows"] is JArray spr)
+                {
+                    c.SkillPanelRows = spr.Select(t => ((string)t ?? "").Trim().ToUpperInvariant()).Select(s => s == "PRES" ? "RES" : s).ToArray();
+                    for (int v = 0; v < 3; v++)
+                        if (!c.SkillPanelRows.Contains(VanillaIds[v])) c.HiddenStats.Add(v);
+                }
+                else
+                    c.SkillPanelRows = new[] { "STR", "RES" }.Concat(c.Skills.Select(s => s.Id.ToUpperInvariant())).Concat(new[] { "INT" }).ToArray();
+                foreach (var r in c.SkillPanelRows)
+                    if (r != "STR" && r != "RES" && r != "INT" && !c.Skills.Any(s => s.Id.Equals(r, StringComparison.OrdinalIgnoreCase)))
+                        c.AddError($"В skillPanelRows строка «{r}», но такого навыка нет.", $"skillPanelRows has \"{r}\", but there is no such skill.");
+            }
+            StatsParser.Resolve(c);
 
             try { c.LoadLinks(); }
             catch (Exception e)
@@ -286,7 +343,6 @@ namespace CustomCharacters
 
         public void ApplyToSpawned(GameObject root)
         {
-            if (Plugin.DumpTemplates.Value) Templates.DumpSpawned(this, root);
 
             TraitApplier.ApplyToBody(this, root.GetComponentInChildren<Body>());
 

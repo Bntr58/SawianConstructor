@@ -76,6 +76,12 @@ namespace CustomCharacters
             return s;
         }
 
+        internal static bool TryGetMade(CustomCharacter c, string name, out Sprite s)
+        {
+            s = null;
+            return name != null && made.TryGetValue(c.Id, out var d) && d.TryGetValue(name, out s) && s != null;
+        }
+
         public static void Apply(CustomCharacter c, GameObject root)
         {
             if (Textures(c).Count == 0) return;
@@ -139,6 +145,11 @@ namespace CustomCharacters
                 }
             }
             Plugin.Log.LogInfo($"[{c.Id}] заменено спрайтов: {n}");
+            if (n > 0)
+            {
+                var guard = root.GetComponent<PackSpriteGuard>() ?? root.AddComponent<PackSpriteGuard>();
+                guard.Pack = c;
+            }
         }
 
         public static IEnumerable<Sprite> AllSprites(GameObject root)
@@ -248,6 +259,45 @@ namespace CustomCharacters
             {
                 RenderTexture.active = prev;
                 RenderTexture.ReleaseTemporary(rt);
+            }
+        }
+    }
+
+    // Skin mods (e.g. the Sprite Replacer inside Casualties: Together) put the game's sprite back on any renderer
+    // whose sprite has a game name — pack sprites have exactly those names. The guard puts the pack's one back.
+    internal class PackSpriteGuard : MonoBehaviour
+    {
+        public CustomCharacter Pack;
+        private SpriteRenderer[] renderers;
+        private float rescan;
+        private int fixes;
+        private float reportAt;
+
+        private void LateUpdate()
+        {
+            if (Pack == null) return;
+            rescan -= Time.unscaledDeltaTime;
+            if (renderers == null || rescan <= 0f)
+            {
+                renderers = GetComponentsInChildren<SpriteRenderer>(true);
+                rescan = 2f;
+            }
+            foreach (var sr in renderers)
+            {
+                if (sr == null) continue;
+                var cur = sr.sprite;
+                if (cur == null) continue;
+                if (SpriteSwap.TryGetMade(Pack, cur.name, out var mine) && (object)cur != mine)
+                {
+                    sr.sprite = mine;
+                    fixes++;
+                }
+            }
+            if (fixes > 0 && Time.unscaledTime >= reportAt)
+            {
+                Plugin.Log.LogInfo($"[{Pack.Id}] кто-то вернул игровые спрайты ({fixes} раз) — поставлены спрайты пака");
+                fixes = 0;
+                reportAt = Time.unscaledTime + 30f;
             }
         }
     }
